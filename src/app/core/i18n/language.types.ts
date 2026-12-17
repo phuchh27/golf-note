@@ -6,6 +6,16 @@ export interface LanguageDictionary {
     language: string;
     appearance: string;
     notifications: string;
+    notificationEnable: string;
+    notificationDisable: string;
+    notificationEnabled: string;
+    notificationDisabled: string;
+    notificationUnsupported: string;
+    notificationPermissionDenied: string;
+    notificationSetupMissing: string;
+    notificationSetupHint: string;
+    notificationWorking: string;
+    notificationFailed: string;
     logout: string;
     english: string;
     vietnamese: string;
@@ -227,6 +237,7 @@ export interface LanguageDictionary {
     condition: string;
     expiryDate: string;
     remainingQuantity: string;
+    quantity: string;
     lotQuantity: string;
     soldRevenue: string;
     salesDetails: string;

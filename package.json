@@ -45,7 +45,8 @@
     "prismjs": "^1.29.0",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.1.4",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@analogjs/platform": "^2.6.3",
@@ -57,6 +58,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.1.1",
     "@types/supertest": "^7.2.1",
+    "@types/web-push": "^3.6.4",
     "jsdom": "^22.0.0",
     "supertest": "^7.2.2",
     "tsx": "^4.23.1",

@@ -3,14 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
     $transaction: vi.fn(),
-    handoverTask: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+    handoverTask: {
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+    },
     handoverTaskUpdate: { create: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
   },
 }));
 
 vi.mock("../core/database/prisma.client", () => ({ prisma: prismaMock }));
+vi.mock("../modules/notifications/push-notification.service", () => ({
+  sendHandoverPush: vi.fn(),
+}));
 
+import { sendHandoverPush } from "../modules/notifications/push-notification.service";
 import { HandoverService } from "../modules/handover/handover.service";
 
 describe("HandoverService", () => {
@@ -26,6 +35,26 @@ describe("HandoverService", () => {
       new HandoverService().createTask({ title: "  " }, "user-1"),
     ).rejects.toThrow("HANDOVER_TITLE_REQUIRED");
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("sends a push after creating a handover task", async () => {
+    const task = {
+      id: "task-1",
+      title: "Clean posters",
+      area: "Clubhouse",
+      createdBy: "user-1",
+      assigneeId: null,
+      updates: [],
+    };
+    prismaMock.handoverTask.create.mockResolvedValue(task);
+    prismaMock.user.findMany.mockResolvedValue([]);
+
+    await new HandoverService().createTask(
+      { title: "Clean posters", area: "Clubhouse" },
+      "user-1",
+    );
+
+    expect(sendHandoverPush).toHaveBeenCalledWith(task);
   });
 
   it("rejects unknown status changes without writing history", async () => {

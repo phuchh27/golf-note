@@ -115,8 +115,14 @@ interface StockLoan {
   borrower: string;
   note?: string | null;
   borrowedAt: string;
-  item: { name: string; sku: string; unit: string };
-  lot?: { expiresAt?: string | null; batchCode?: string | null } | null;
+  item: {
+    name: string;
+    sku: string;
+    unit: string;
+    category?: { code: string; name: string };
+    stockLots?: StockLot[];
+  };
+  lot?: { id?: string; expiresAt?: string | null; batchCode?: string | null } | null;
 }
 
 @Component({
@@ -143,6 +149,7 @@ export default class InventoryPage implements OnInit {
     | "create"
     | "edit"
     | "receive"
+    | "damage"
     | "adjust"
     | "detail"
     | "receipt-history"
@@ -166,6 +173,10 @@ export default class InventoryPage implements OnInit {
   readonly receiptHistoryNumber = this.fb.control("");
   readonly isReceiptHistoryLoading = signal(false);
   readonly loans = signal<StockLoan[]>([]);
+  readonly returnLotIds = signal<Record<string, string>>({});
+  readonly returnLotModes = signal<Record<string, "EXISTING" | "NEW">>({});
+  readonly returnExpiryDates = signal<Record<string, string>>({});
+  readonly returnBatchCodes = signal<Record<string, string>>({});
 
   readonly loanForm = this.fb.group({
     borrower: ["", [Validators.required, Validators.minLength(2)]],
@@ -188,6 +199,13 @@ export default class InventoryPage implements OnInit {
     reasonType: ["OTHER", Validators.required],
     quantity: [1, [Validators.required, Validators.min(0.001)]],
     lotId: [""],
+    note: ["", [Validators.required, Validators.minLength(3)]],
+  });
+
+  readonly damageForm = this.fb.group({
+    itemId: ["", Validators.required],
+    lotId: [""],
+    quantity: [1, [Validators.required, Validators.min(0.001)]],
     note: ["", [Validators.required, Validators.minLength(3)]],
   });
 
@@ -323,6 +341,79 @@ export default class InventoryPage implements OnInit {
     await this.loadReceivableItems();
   }
 
+  async openDamage(): Promise<void> {
+    this.damageForm.reset({
+      itemId: "",
+      lotId: "",
+      quantity: 1,
+      note: "",
+    });
+    this.activePanel.set("damage");
+    await this.loadReceivableItems();
+  }
+
+  damageItem(): InventoryItem | null {
+    const itemId = this.damageForm.controls.itemId.value;
+    return this.receivableItems().find((item) => item.id === itemId) ?? null;
+  }
+
+  onDamageItemChange(itemId: string): void {
+    this.damageForm.patchValue({ itemId, lotId: "" });
+    const item = this.receivableItems().find((entry) => entry.id === itemId);
+    const lots = (item?.stockLots ?? []).filter(
+      (lot) => Number(lot.quantity) > 0,
+    );
+    this.damageForm.controls.lotId.setValidators(
+      lots.length > 1 ? Validators.required : null,
+    );
+    this.damageForm.controls.lotId.updateValueAndValidity();
+  }
+
+  async submitDamage(): Promise<void> {
+    this.damageForm.markAllAsTouched();
+    const item = this.damageItem();
+    if (!item) {
+      this.toast.warning("Vui lòng chọn vật phẩm hư hỏng.");
+      return;
+    }
+    if (!this.damageForm.controls.note.value?.trim()) {
+      this.toast.warning("Vui lòng ghi tình trạng hư hỏng.");
+      return;
+    }
+    if (this.damageForm.invalid) {
+      this.toast.warning("Vui lòng kiểm tra đủ thông tin báo hư hỏng.");
+      return;
+    }
+
+    const value = this.damageForm.getRawValue();
+    this.isSaving.set(true);
+    try {
+      await firstValueFrom(
+        this.http.post(
+          "/api/v1/inventory/stock/adjust",
+          {
+            itemId: item.id,
+            direction: "OUT",
+            reasonType: "DAMAGE",
+            quantity: value.quantity,
+            lotId: value.lotId || undefined,
+            note: value.note?.trim() ?? "",
+          },
+          { withCredentials: true },
+        ),
+      );
+      this.toast.success(`Đã ghi nhận hư hỏng ${item.name} và trừ tồn kho.`);
+      this.closePanel();
+      await this.loadItems();
+    } catch (error: any) {
+      this.toast.error(
+        error?.error?.statusMessage ?? "Không thể ghi nhận vật phẩm hư hỏng.",
+      );
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
   async loadReceivableItems(): Promise<void> {
     try {
       const response = await firstValueFrom(
@@ -380,6 +471,32 @@ export default class InventoryPage implements OnInit {
         ),
       );
       this.loans.set(response.data);
+      this.returnLotIds.set(
+        Object.fromEntries(
+          response.data.map((loan) => [
+            loan.id,
+            loan.lot?.id ??
+              (loan.item.stockLots?.[0]?.id ?? ""),
+          ]),
+        ),
+      );
+      this.returnLotModes.set(
+        Object.fromEntries(
+          response.data.map((loan) => [
+            loan.id,
+            this.isBeverageLoan(loan) &&
+            (loan.item.stockLots?.length ?? 0) === 0
+              ? "NEW"
+              : "EXISTING",
+          ]),
+        ),
+      );
+      this.returnExpiryDates.set(
+        Object.fromEntries(response.data.map((loan) => [loan.id, ""])),
+      );
+      this.returnBatchCodes.set(
+        Object.fromEntries(response.data.map((loan) => [loan.id, ""])),
+      );
     } catch (error: any) {
       this.toast.error(
         error?.error?.statusMessage ??
@@ -427,12 +544,44 @@ export default class InventoryPage implements OnInit {
   }
 
   async returnLoan(loan: StockLoan): Promise<void> {
+    if (this.isBeverageLoan(loan) && (loan.item.stockLots?.length ?? 0) > 0) {
+      if (this.returnLotModes()[loan.id] === "NEW") {
+        if (!this.returnExpiryDates()[loan.id]?.trim()) {
+          this.toast.warning("Vui lòng nhập hạn sử dụng của hàng khi trả.");
+          return;
+        }
+      } else {
+        const targetLotId = this.returnLotIds()[loan.id];
+        if (!targetLotId) {
+          this.toast.warning("Vui lòng chọn hạn sử dụng của hàng khi trả.");
+          return;
+        }
+      }
+    }
+
     this.isSaving.set(true);
     try {
       await firstValueFrom(
         this.http.patch(
           `/api/v1/inventory/stock/loans/${loan.id}`,
-          {},
+          {
+            targetLotId:
+              this.isBeverageLoan(loan) &&
+              loan.item.stockLots?.length &&
+              this.returnLotModes()[loan.id] !== "NEW"
+                ? this.returnLotIds()[loan.id] || undefined
+                : undefined,
+            newExpiresAt:
+              this.isBeverageLoan(loan) &&
+              this.returnLotModes()[loan.id] === "NEW"
+                ? this.returnExpiryDates()[loan.id]
+                : undefined,
+            newBatchCode:
+              this.isBeverageLoan(loan) &&
+              this.returnLotModes()[loan.id] === "NEW"
+                ? this.returnBatchCodes()[loan.id]?.trim() || undefined
+                : undefined,
+          },
           { withCredentials: true },
         ),
       );
@@ -445,6 +594,45 @@ export default class InventoryPage implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  isBeverageLoan(loan: StockLoan): boolean {
+    const value =
+      `${loan.item.category?.code ?? ""} ${loan.item.category?.name ?? ""}`;
+    return /BEVERAGE|DRINK|WATER|BEER|WINE|ALCOHOL|LIQUOR|SPIRIT|CHAMPAGNE|SAKE|VODKA|WHISK(?:Y|EY)|RUM|GIN/i.test(
+      value,
+    );
+  }
+
+  setReturnLotId(loanId: string, lotId: string): void {
+    this.returnLotIds.update((selections) => ({
+      ...selections,
+      [loanId]: lotId,
+    }));
+  }
+
+  setReturnLotMode(
+    loanId: string,
+    mode: "EXISTING" | "NEW",
+  ): void {
+    this.returnLotModes.update((modes) => ({
+      ...modes,
+      [loanId]: mode,
+    }));
+  }
+
+  setReturnExpiryDate(loanId: string, value: string): void {
+    this.returnExpiryDates.update((dates) => ({
+      ...dates,
+      [loanId]: value,
+    }));
+  }
+
+  setReturnBatchCode(loanId: string, value: string): void {
+    this.returnBatchCodes.update((codes) => ({
+      ...codes,
+      [loanId]: value,
+    }));
   }
 
   openReceiptHistory(): void {

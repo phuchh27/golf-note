@@ -4,10 +4,10 @@ const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
     $transaction: vi.fn(),
     item: { findMany: vi.fn() },
-    sale: { create: vi.fn() },
+    sale: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
     saleItem: { create: vi.fn() },
-    stockLot: { update: vi.fn() },
-    stockBalance: { update: vi.fn() },
+    stockLot: { update: vi.fn(), findUnique: vi.fn() },
+    stockBalance: { update: vi.fn(), upsert: vi.fn(), findUnique: vi.fn() },
     stockMovement: { create: vi.fn() },
   },
 }));
@@ -168,5 +168,83 @@ describe("SaleService", () => {
       }),
     ).rejects.toThrow("INSUFFICIENT_STOCK:WATER-1");
     expect(prismaMock.sale.create).not.toHaveBeenCalled();
+  });
+
+  it("returns a sold item to its original lot and stock balance when cancelled", async () => {
+    prismaMock.sale.findUnique.mockResolvedValue({
+      id: "sale-1",
+      status: "COMPLETED",
+      items: [
+        {
+          id: "sale-item-1",
+          itemId: "item-1",
+          lotId: "lot-1",
+          quantity: 2,
+          unitPrice: 10,
+          item: { id: "item-1", sku: "WATER-1" },
+          lot: { id: "lot-1", quantity: 0 },
+        },
+      ],
+    });
+    prismaMock.stockLot.findUnique.mockResolvedValue({
+      id: "lot-1",
+      itemId: "item-1",
+      quantity: 0,
+    });
+    prismaMock.stockBalance.upsert.mockResolvedValue({ quantity: 3 });
+
+    await new SaleService().cancelSale("sale-1", "admin-1");
+
+    expect(prismaMock.stockLot.update).toHaveBeenCalledWith({
+      where: { id: "lot-1" },
+      data: { quantity: { increment: 2 } },
+    });
+    expect(prismaMock.stockBalance.update).toHaveBeenCalledWith({
+      where: { itemId: "item-1" },
+      data: { quantity: 5 },
+    });
+    expect(prismaMock.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          itemId: "item-1",
+          lotId: "lot-1",
+          type: "RETURN_IN",
+          quantity: 2,
+          balanceBefore: 3,
+          balanceAfter: 5,
+        }),
+      }),
+    );
+    expect(prismaMock.sale.update).toHaveBeenCalledWith({
+      where: { id: "sale-1" },
+      data: { status: "CANCELLED" },
+    });
+  });
+
+  it("returns untracked sale items to the overall stock balance", async () => {
+    prismaMock.sale.findUnique.mockResolvedValue({
+      id: "sale-2",
+      status: "COMPLETED",
+      items: [
+        {
+          id: "sale-item-2",
+          itemId: "item-2",
+          lotId: null,
+          quantity: 1,
+          unitPrice: 5,
+          item: { id: "item-2", sku: "MENU" },
+          lot: null,
+        },
+      ],
+    });
+    prismaMock.stockBalance.upsert.mockResolvedValue({ quantity: 4 });
+
+    await new SaleService().cancelSale("sale-2", "admin-1");
+
+    expect(prismaMock.stockLot.update).not.toHaveBeenCalled();
+    expect(prismaMock.stockBalance.update).toHaveBeenCalledWith({
+      where: { itemId: "item-2" },
+      data: { quantity: 5 },
+    });
   });
 });

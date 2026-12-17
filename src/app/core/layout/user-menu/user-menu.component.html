@@ -166,10 +166,50 @@
         {{ languageService.dictionary().common.appearance }}
       </button>
 
-      <button type="button" class="flex w-full items-center gap-3 px-5 py-4 hover:bg-black/3">
+      <button type="button" class="flex w-full items-center gap-3 px-5 py-4 hover:bg-black/3" (click)="toggleNotifications()">
         <app-icon name="notification" [size]="20"/>
         {{ languageService.dictionary().common.notifications }}
       </button>
+
+      @if (notificationsOpen()) {
+        <div class="mx-4 mb-4 rounded-2xl border border-black/5 bg-white/70 p-4">
+          <p class="text-xs leading-5 text-(--color-text-secondary)">
+            {{ languageService.dictionary().common.notificationSetupHint }}
+          </p>
+          @if (!pushSupported()) {
+            <p class="mt-3 text-xs font-medium text-amber-700">
+              {{ languageService.dictionary().common.notificationUnsupported }}
+            </p>
+          } @else if (!pushConfigured()) {
+            <p class="mt-3 text-xs font-medium text-amber-700">
+              {{ languageService.dictionary().common.notificationSetupMissing }}
+            </p>
+          } @else {
+            <p class="mt-3 text-xs text-(--color-text-secondary)">
+              {{ pushEnabled()
+                ? languageService.dictionary().common.notificationEnabled
+                : languageService.dictionary().common.notificationDisabled }}
+            </p>
+            <button
+              type="button"
+              class="mt-3 min-h-10 w-full rounded-xl bg-(--color-brand) px-3 text-sm font-semibold text-white disabled:opacity-60"
+              [disabled]="pushBusy()"
+              (click)="togglePushNotifications()"
+            >
+              {{ pushBusy()
+                ? languageService.dictionary().common.notificationWorking
+                : pushEnabled()
+                  ? languageService.dictionary().common.notificationDisable
+                  : languageService.dictionary().common.notificationEnable }}
+            </button>
+          }
+          @if (pushMessage()) {
+            <p class="mt-2 text-xs font-medium text-red-600" role="alert">
+              {{ pushMessage() }}
+            </p>
+          }
+        </div>
+      }
 
       <div class="mx-5 border-t border-black/5"></div>
 

@@ -12,20 +12,24 @@
       </p>
     </div>
 
-    <div class="flex items-center gap-3">
-      <div class="flex flex-wrap items-center gap-2">
+    <div class="w-full lg:w-auto">
+      <div class="hidden sm:flex sm:flex-wrap sm:justify-end sm:gap-2">
         @if (canManageInventory()) {
           <button
             type="button"
-            class="gn-button-primary inline-flex items-center gap-2 px-4"
+            class="gn-button-primary inline-flex min-h-12 items-center justify-center gap-2 px-3 sm:px-4"
             (click)="openCreate()"
           >
-            <app-icon name="plus" [size]="17" />
-            {{ languageService.dictionary().inventory.addItem }}
+            <app-icon name="package-plus" [size]="18" />
+            <span>{{ languageService.dictionary().inventory.addItem }}</span>
           </button>
-          <button type="button" class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-(--color-brand)/20 bg-white px-4 text-sm font-semibold text-(--color-brand) transition hover:border-(--color-brand) hover:bg-(--color-brand-light)" (click)="openReceive()">
-            <app-icon name="plus" [size]="17" />
-            Nhập hàng
+          <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-(--color-brand)/20 bg-white px-3 text-sm font-semibold text-(--color-brand) transition hover:border-(--color-brand) hover:bg-(--color-brand-light) sm:px-4" (click)="openReceive()">
+            <app-icon name="import" [size]="18" />
+            <span>Nhập hàng</span>
+          </button>
+          <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition hover:border-rose-400 hover:bg-rose-100 sm:px-4" (click)="openDamage()">
+            <app-icon name="damage" [size]="18" />
+            <span>Báo hư hỏng</span>
           </button>
         } @else {
           <span class="inline-flex min-h-12 items-center rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-700">
@@ -34,26 +38,58 @@
         }
         <button
           type="button"
-          class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand)"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand) sm:px-4"
           (click)="openReceiptHistory()"
         >
-          <app-icon name="settings" [size]="17" />
-          Lịch sử nhập theo lô
+          <app-icon name="history" [size]="18" />
+          <span>Lịch sử nhập</span>
         </button>
         @if (canAdminInventory()) {
-          <button type="button" class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-800 hover:border-amber-400" (click)="openLoans()">
-            Hàng đang cho mượn
+          <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm font-semibold text-amber-800 hover:border-amber-400 sm:px-4" (click)="openLoans()">
+            <app-icon name="loan" [size]="18" />
+            <span>Cho mượn</span>
           </button>
         }
         <button
           type="button"
-          class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand)"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand) sm:px-4"
           (click)="loadItems()"
           [disabled]="isLoading()"
         >
-          <app-icon name="settings" [size]="17" />
-          {{ languageService.dictionary().inventory.refresh }}
+          <app-icon name="refresh" [size]="18" />
+          <span>{{ languageService.dictionary().inventory.refresh }}</span>
         </button>
+      </div>
+      <div class="flex items-center gap-2 sm:hidden" aria-label="Thao tác kho">
+        @if (canManageInventory()) {
+          <button type="button" class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--color-brand) text-white shadow-[0_10px_30px_rgba(37,99,235,0.28)] ring-1 ring-white/60 backdrop-blur-xl active:scale-95" [attr.aria-label]="languageService.dictionary().inventory.addItem" [title]="languageService.dictionary().inventory.addItem" (click)="openCreate()">
+            <app-icon name="package-plus" [size]="25" />
+          </button>
+          <div class="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-[28px] border border-white/80 bg-white/65 p-2 shadow-[0_10px_30px_rgba(15,23,42,0.10)] backdrop-blur-xl">
+            <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-(--color-brand)/10 bg-(--color-brand)/10 text-(--color-brand) shadow-sm active:scale-95" aria-label="Nhập hàng" title="Nhập hàng" (click)="openReceive()">
+              <app-icon name="import" [size]="20" />
+            </button>
+            <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rose-200/70 bg-rose-50/90 text-rose-700 shadow-sm active:scale-95" aria-label="Báo hư hỏng" title="Báo hư hỏng" (click)="openDamage()">
+              <app-icon name="damage" [size]="20" />
+            </button>
+            <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/5 bg-white/90 text-slate-600 shadow-sm active:scale-95" aria-label="Lịch sử nhập" title="Lịch sử nhập" (click)="openReceiptHistory()">
+              <app-icon name="history" [size]="20" />
+            </button>
+            @if (canAdminInventory()) {
+              <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-200/70 bg-amber-50/90 text-amber-700 shadow-sm active:scale-95" aria-label="Cho mượn" title="Cho mượn" (click)="openLoans()">
+                <app-icon name="loan" [size]="20" />
+              </button>
+            }
+            <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/5 bg-white/90 text-slate-600 shadow-sm active:scale-95" [disabled]="isLoading()" aria-label="Làm mới" title="Làm mới" (click)="loadItems()">
+              <app-icon name="refresh" [size]="20" />
+            </button>
+          </div>
+        } @else {
+          <div class="flex flex-1 items-center justify-end gap-2 rounded-[28px] border border-white/80 bg-white/65 p-2 shadow-[0_10px_30px_rgba(15,23,42,0.10)] backdrop-blur-xl">
+            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full border border-black/5 bg-white/90 text-slate-600 shadow-sm" aria-label="Lịch sử nhập" title="Lịch sử nhập" (click)="openReceiptHistory()"><app-icon name="history" [size]="20" /></button>
+            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full border border-black/5 bg-white/90 text-slate-600 shadow-sm" [disabled]="isLoading()" aria-label="Làm mới" title="Làm mới" (click)="loadItems()"><app-icon name="refresh" [size]="20" /></button>
+          </div>
+        }
       </div>
     </div>
   </header>
@@ -201,16 +237,16 @@
                 </td>
                 <td class="px-5 py-4">
                   @if (canManageInventory()) {
-                    <div class="flex justify-end gap-2">
-                      <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-black/10 px-3 text-xs font-semibold text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand)" (click)="openEdit(item)">
-                        <app-icon name="settings" [size]="15" /> {{ languageService.dictionary().inventory.edit }}
+                    <div class="flex flex-nowrap justify-end gap-1.5 sm:gap-2">
+                      <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/10 text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand) sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs sm:font-semibold" [attr.aria-label]="languageService.dictionary().inventory.edit" [title]="languageService.dictionary().inventory.edit" (click)="openEdit(item)">
+                        <app-icon name="edit" [size]="16" /><span class="hidden sm:inline">{{ languageService.dictionary().inventory.edit }}</span>
                       </button>
-                      <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-(--color-brand-light) px-3 text-xs font-semibold text-(--color-brand) transition hover:bg-(--color-brand) hover:text-white" (click)="openAdjust(item)">
-                        <app-icon name="settings" [size]="15" /> {{ languageService.dictionary().inventory.adjust }}
+                      <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--color-brand-light) text-(--color-brand) transition hover:bg-(--color-brand) hover:text-white sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs sm:font-semibold" [attr.aria-label]="languageService.dictionary().inventory.adjust" [title]="languageService.dictionary().inventory.adjust" (click)="openAdjust(item)">
+                        <app-icon name="adjust" [size]="16" /><span class="hidden sm:inline">{{ languageService.dictionary().inventory.adjust }}</span>
                       </button>
                       @if (canAdminInventory()) {
-                        <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-50" (click)="openBorrow(item)" [disabled]="stockQuantity(item) <= 0">
-                          Cho mượn
+                        <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 disabled:opacity-40 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs sm:font-semibold" aria-label="Cho mượn" title="Cho mượn" (click)="openBorrow(item)" [disabled]="stockQuantity(item) <= 0">
+                          <app-icon name="loan" [size]="16" /><span class="hidden sm:inline">Cho mượn</span>
                         </button>
                       }
                     </div>
@@ -333,8 +369,40 @@
           <div class="max-h-[65vh] space-y-3 overflow-y-auto">
             @for (loan of loans(); track loan.id) {
               <article class="flex flex-col gap-4 rounded-2xl border border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><h3 class="font-bold text-(--color-text-primary)">{{ loan.item.name }} · {{ loan.quantity }} {{ loan.item.unit }}</h3><p class="mt-1 text-sm text-(--color-text-secondary)">Người mượn: {{ loan.borrower }} · {{ loan.borrowedAt | date: 'dd/MM/yyyy HH:mm' }}</p><p class="text-xs text-(--color-text-muted)">{{ loan.lot?.expiresAt ? ('HSD: ' + (loan.lot?.expiresAt | date: 'dd/MM/yyyy')) : 'Không gắn lô hạn sử dụng' }}{{ loan.note ? ' · ' + loan.note : '' }}</p></div>
-                <button type="button" class="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50" [disabled]="isSaving()" (click)="returnLoan(loan)">Đã trả hàng</button>
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-bold text-(--color-text-primary)">{{ loan.item.name }} · {{ loan.quantity }} {{ loan.item.unit }}</h3>
+                  <p class="mt-1 text-sm text-(--color-text-secondary)">Người mượn: {{ loan.borrower }} · {{ loan.borrowedAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+                  <p class="text-xs text-(--color-text-muted)">{{ loan.lot?.expiresAt ? ('HSD khi mượn: ' + (loan.lot?.expiresAt | date: 'dd/MM/yyyy')) : 'Không gắn lô hạn sử dụng khi mượn' }}{{ loan.note ? ' · ' + loan.note : '' }}</p>
+                  @if (isBeverageLoan(loan)) {
+                    <div class="mt-3 max-w-md">
+                      <p class="mb-2 text-sm font-semibold text-(--color-text-secondary)">HSD thực tế khi trả <span class="text-rose-600">*</span></p>
+                      <div class="grid grid-cols-2 gap-2 rounded-2xl bg-(--color-background-soft) p-1">
+                        <button type="button" class="rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-white]="returnLotModes()[loan.id] !== 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] !== 'NEW'" (click)="setReturnLotMode(loan.id, 'EXISTING')">Chọn HSD có sẵn</button>
+                        <button type="button" class="rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-white]="returnLotModes()[loan.id] === 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] === 'NEW'" (click)="setReturnLotMode(loan.id, 'NEW')">Nhập HSD khác</button>
+                      </div>
+                      @if (returnLotModes()[loan.id] === 'NEW') {
+                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                          <label class="text-sm font-semibold text-(--color-text-secondary)">Hạn sử dụng mới <span class="text-rose-600">*</span>
+                            <input class="gn-input mt-2" type="date" [value]="returnExpiryDates()[loan.id] || ''" (input)="setReturnExpiryDate(loan.id, newExpiryInput.value)" #newExpiryInput />
+                          </label>
+                          <label class="text-sm font-semibold text-(--color-text-secondary)">Mã lô <span class="font-normal text-(--color-text-muted)">(không bắt buộc)</span>
+                            <input class="gn-input mt-2" placeholder="VD: A2601" [value]="returnBatchCodes()[loan.id] || ''" (input)="setReturnBatchCode(loan.id, newBatchInput.value)" #newBatchInput />
+                          </label>
+                        </div>
+                      } @else {
+                        <label class="mt-3 block text-sm font-semibold text-(--color-text-secondary)">Chọn HSD có sẵn
+                          <select class="gn-input mt-2" [value]="returnLotIds()[loan.id] || ''" (change)="setReturnLotId(loan.id, returnLotSelect.value)" #returnLotSelect>
+                            <option value="">Chọn hạn sử dụng hàng được trả</option>
+                            @for (lot of loan.item.stockLots; track lot.id) {
+                              <option [value]="lot.id">{{ lot.expiresAt ? ('HSD ' + (lot.expiresAt | date: 'dd/MM/yyyy')) : 'Không HSD' }} · {{ lot.batchCode || 'Không mã lô' }} · kho {{ lot.quantity }} {{ loan.item.unit }}</option>
+                            }
+                          </select>
+                        </label>
+                      }
+                    </div>
+                  }
+                </div>
+                <button type="button" class="min-h-11 shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50" [disabled]="isSaving()" (click)="returnLoan(loan)">Đã trả hàng</button>
               </article>
             }
           </div>
@@ -355,6 +423,55 @@
           }
           <label class="text-sm font-semibold text-(--color-text-secondary)">Ghi chú<textarea class="gn-input mt-2 min-h-20" placeholder="Thông tin bổ sung" formControlName="note"></textarea></label>
           <div class="flex justify-end gap-3"><button type="button" class="rounded-xl px-4 py-3 text-sm font-semibold text-(--color-text-secondary)" (click)="closePanel()">Hủy</button><button type="submit" class="gn-button-primary px-5" [disabled]="isSaving()">{{ isSaving() ? 'Đang lưu...' : 'Xác nhận cho mượn' }}</button></div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (activePanel() === 'damage') {
+    <div class="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closePanel()">
+      <section class="my-auto w-full max-w-xl rounded-t-3xl border border-white/70 bg-white p-5 shadow-2xl sm:rounded-3xl" (click)="$event.stopPropagation()">
+        <div class="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-rose-700">Báo cáo kho</p>
+            <h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">Báo hư hỏng</h2>
+            <p class="mt-1 text-sm text-(--color-text-secondary)">Chọn vật phẩm và ghi tình trạng để trừ trực tiếp khỏi tồn kho.</p>
+          </div>
+          <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-lg text-(--color-text-secondary)" aria-label="Đóng" (click)="closePanel()">×</button>
+        </div>
+        <form class="grid gap-4" [formGroup]="damageForm" (ngSubmit)="submitDamage()">
+          <label class="text-sm font-semibold text-(--color-text-secondary)">Vật phẩm hư hỏng <span class="text-rose-600">*</span>
+            <select class="gn-input mt-2" formControlName="itemId" (change)="onDamageItemChange(damageItemSelect.value)" #damageItemSelect>
+              <option value="">Chọn vật phẩm</option>
+              @for (candidate of receivableItems(); track candidate.id) {
+                <option [value]="candidate.id">{{ candidate.name }} · {{ candidate.sku }} · còn {{ stockQuantity(candidate) }} {{ candidate.unit }}</option>
+              }
+            </select>
+          </label>
+          @if (damageItem(); as item) {
+            @if (item.stockLots?.length) {
+              <label class="text-sm font-semibold text-(--color-text-secondary)">Hạn sử dụng / lô hàng <span class="text-rose-600" [class.hidden]="(item.stockLots?.length ?? 0) === 1">*</span>
+                <select class="gn-input mt-2" formControlName="lotId">
+                  <option value="">Chọn hạn sử dụng</option>
+                  @for (lot of item.stockLots; track lot.id) {
+                    @if (lot.quantity) {
+                      <option [value]="lot.id">{{ lot.expiresAt ? ('HSD ' + (lot.expiresAt | date: 'dd/MM/yyyy')) : 'Không HSD' }} · {{ lot.batchCode || 'Không mã lô' }} · còn {{ lot.quantity }} {{ item.unit }}</option>
+                    }
+                  }
+                </select>
+              </label>
+            }
+          }
+          <label class="text-sm font-semibold text-(--color-text-secondary)">Số lượng hư hỏng <span class="text-rose-600">*</span>
+            <input class="gn-input mt-2" type="number" min="0.001" step="0.001" formControlName="quantity" />
+          </label>
+          <label class="text-sm font-semibold text-(--color-text-secondary)">Tình trạng hư hỏng <span class="text-rose-600">*</span>
+            <textarea class="gn-input mt-2 min-h-24" placeholder="Mô tả bắt buộc: bể, rách, hết hạn, biến chất..." formControlName="note"></textarea>
+          </label>
+          <div class="flex justify-end gap-3">
+            <button type="button" class="rounded-xl px-4 py-3 text-sm font-semibold text-(--color-text-secondary)" (click)="closePanel()">Hủy</button>
+            <button type="submit" class="rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50" [disabled]="isSaving()">Báo hư hỏng</button>
+          </div>
         </form>
       </section>
     </div>

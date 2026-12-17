@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApp, createRouter, toNodeListener } from "h3";
 
@@ -90,5 +90,34 @@ describe("Admin create-user API", () => {
         role: "ADMIN",
       }),
     );
+  });
+
+  it("prevents admins from creating another super admin", async () => {
+    const identityService = {
+      createUser: vi.fn(),
+    };
+    const sessionService = {
+      getUserBySessionToken: vi.fn().mockResolvedValue({
+        id: "admin-1",
+        roleAssignments: [{ isActive: true, role: { code: "ADMIN" } }],
+        permissionGrants: [],
+      }),
+    };
+
+    const response = await request(
+      toNodeListener(createTestApp(identityService, sessionService)),
+    )
+      .post("/api/v1/admin/users")
+      .set("cookie", "golf_note_session=abc123")
+      .send({
+        username: "newadmin",
+        password: "secret123",
+        fullName: "New Admin",
+        role: "SUPER_ADMIN",
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.statusMessage).toBe("SUPER_ADMIN_REQUIRED");
+    expect(identityService.createUser).not.toHaveBeenCalled();
   });
 });

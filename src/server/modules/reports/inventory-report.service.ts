@@ -215,7 +215,7 @@ export class InventoryReportService {
     const from = zonedWallTimeToUtc(firstDay, 0);
     const to = zonedWallTimeToUtc(nextMonth, 0);
 
-    const [items, sales, futureMovements] = await Promise.all([
+    const [items, sales, futureMovements, damageMovements] = await Promise.all([
       prisma.item.findMany({
         include: {
           category: true,
@@ -226,7 +226,11 @@ export class InventoryReportService {
       }),
       prisma.sale.findMany({
         where: { soldAt: { gte: from, lt: to }, status: "COMPLETED" },
-        include: { items: { include: { item: true, lot: true } } },
+        include: {
+          items: {
+            include: { item: { include: { category: true } }, lot: true },
+          },
+        },
         orderBy: { soldAt: "asc" },
       }),
       prisma.stockMovement.findMany({
@@ -239,6 +243,17 @@ export class InventoryReportService {
           balanceBefore: true,
           balanceAfter: true,
         },
+      }),
+      prisma.stockMovement.findMany({
+        where: {
+          createdAt: { gte: from, lt: to },
+          type: "DAMAGE_OUT",
+        },
+        include: {
+          item: { include: { category: true } },
+          lot: true,
+        },
+        orderBy: { createdAt: "asc" },
       }),
     ]);
 
@@ -357,25 +372,62 @@ export class InventoryReportService {
       categories.set(item.categoryId, category);
     }
 
-    const salesDetails = sales.map((sale) => ({
-      id: sale.id,
-      soldAt: sale.soldAt,
-      customerType: sale.customerType,
-      roomNumber: sale.roomNumber,
-      customerName: sale.customerName,
-      sellerName: sellerNames.get(sale.createdBy ?? "") ?? "",
-      totalAmount: sale.totalAmount,
-      items: sale.items.map((line) => ({
-        id: line.id,
-        sku: line.item.sku,
-        itemName: line.item.name,
-        unit: line.item.unit,
-        quantity: line.quantity,
-        expiresAt: line.lot?.expiresAt ?? null,
-        unitPrice: line.unitPrice,
-        totalPrice: line.totalPrice,
-      })),
-    }));
+    const salesDetails = sales
+      .map((sale) => ({
+        id: sale.id,
+        soldAt: sale.soldAt,
+        customerType: sale.customerType,
+        roomNumber: sale.roomNumber,
+        customerName: sale.customerName,
+        sellerName: sellerNames.get(sale.createdBy ?? "") ?? "",
+        totalAmount: sale.totalAmount,
+        items: sale.items
+        .filter(
+          (line) =>
+            !/EQUIPMENT/i.test(
+              `${line.item.category?.code ?? ""} ${line.item.category?.name ?? ""}`,
+            ),
+        )
+        .map((line) => ({
+          id: line.id,
+          sku: line.item.sku,
+          itemName: line.item.name,
+          unit: line.item.unit,
+          quantity: line.quantity,
+          expiresAt: line.lot?.expiresAt ?? null,
+          categoryCode: line.item.category?.code ?? null,
+          categoryName: line.item.category?.name ?? null,
+          unitPrice: line.unitPrice,
+          totalPrice: line.totalPrice,
+        })),
+      }))
+      .filter((sale) => sale.items.length > 0);
+
+    const categoryOrder = (code: string, name: string) => {
+      const value = `${code} ${name}`.toUpperCase();
+      if (/BEER/.test(value)) return 0;
+      if (/SOFT.?DRINK|SOFTDRINK/.test(value)) return 1;
+      if (/WATER/.test(value)) return 2;
+      if (/EQUIPMENT/.test(value)) return 3;
+      return 4;
+    };
+
+    const itemById = new Map(items.map((item) => [item.id, item]));
+    const damages = damageMovements.map((movement) => {
+      const item = movement.item ?? itemById.get(movement.itemId);
+      return ({
+      id: movement.id,
+      damagedAt: movement.createdAt,
+      quantity: movement.quantity,
+      note: movement.note,
+      itemId: movement.itemId,
+      sku: item?.sku ?? "",
+      itemName: item?.name ?? "Vật phẩm",
+      unit: item?.unit ?? "",
+      expiresAt: movement.lot?.expiresAt ?? null,
+      batchCode: movement.lot?.batchCode ?? null,
+      });
+    });
 
     return {
       month,
@@ -386,8 +438,13 @@ export class InventoryReportService {
       transactionCount: sales.length,
       soldQuantity: [...saleQuantityByItem.values()].reduce((sum, value) => sum + value, 0),
       salesTotal: sales.reduce((sum, sale) => sum + Number(sale.totalAmount), 0),
-      categories: [...categories.values()],
+      categories: [...categories.values()].sort(
+        (a, b) =>
+          categoryOrder(a.code, a.name) - categoryOrder(b.code, b.name) ||
+          a.name.localeCompare(b.name),
+      ),
       sales: salesDetails,
+      damages,
     };
   }
 
@@ -397,6 +454,17 @@ export class InventoryReportService {
       include: REPORT_INCLUDE,
     });
     if (!report) throw new Error("INVENTORY_REPORT_NOT_FOUND");
+    const damageMovements = await prisma.stockMovement.findMany({
+      where: {
+        createdAt: { gte: report.startsAt, lt: report.endsAt },
+        type: "DAMAGE_OUT",
+      },
+      include: {
+        item: { include: { category: true } },
+        lot: true,
+      },
+      orderBy: { createdAt: "asc" },
+    });
     const userNames = await this.getUserNames([
       report.createdBy,
       ...report.sales.map((sale) => sale.sellerName ?? ""),
@@ -413,6 +481,18 @@ export class InventoryReportService {
       sales: report.sales.map((sale) => ({
         ...sale,
         sellerName: sale.sellerName ?? "",
+      })),
+      damages: damageMovements.map((movement) => ({
+        id: movement.id,
+        damagedAt: movement.createdAt,
+        quantity: movement.quantity,
+        note: movement.note,
+        itemId: movement.itemId,
+        sku: movement.item.sku,
+        itemName: movement.item.name,
+        unit: movement.item.unit,
+        expiresAt: movement.lot?.expiresAt ?? null,
+        batchCode: movement.lot?.batchCode ?? null,
       })),
     };
   }
@@ -513,7 +593,11 @@ export class InventoryReportService {
         movement.type === "OPENING"
       )
         totals.adjustedIn += quantity;
-      if (movement.type === "ADJUSTMENT_OUT" || movement.type === "RETURN_OUT")
+      if (
+        movement.type === "ADJUSTMENT_OUT" ||
+        movement.type === "RETURN_OUT" ||
+        movement.type === "DAMAGE_OUT"
+      )
         totals.adjustedOut += quantity;
       movementByItem.set(movement.itemId, totals);
     }

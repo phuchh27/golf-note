@@ -354,4 +354,120 @@ describe("StockService", () => {
       }),
     );
   });
+
+  it("moves a returned beverage loan to a newly selected expiry lot", async () => {
+    vi.mocked(prisma.stockLoan.findUnique).mockResolvedValue({
+      id: "loan-2",
+      itemId: "item-1",
+      lotId: "lot-1",
+      quantity: 2,
+      borrower: "Phòng vui chơi",
+      status: "BORROWED",
+      item: {
+        id: "item-1",
+        category: { code: "WATER", name: "Water" },
+        stockLots: [
+          { id: "lot-1", quantity: 4 },
+          { id: "lot-2", quantity: 3 },
+        ],
+      },
+    } as any);
+    vi.mocked(prisma.stockLot.findFirst)
+      .mockResolvedValueOnce({ id: "lot-2", itemId: "item-1", quantity: 3 } as any)
+      .mockResolvedValueOnce({ id: "lot-1", itemId: "item-1", quantity: 4 } as any);
+    vi.mocked(prisma.stockBalance.upsert).mockResolvedValue({
+      itemId: "item-1",
+      quantity: 7,
+    } as any);
+    vi.mocked(prisma.stockLoan.update).mockResolvedValue({
+      id: "loan-2",
+    } as any);
+    vi.mocked(prisma.stockMovement.create).mockResolvedValue({} as any);
+    vi.mocked(prisma.stockLot.update).mockResolvedValue({} as any);
+
+    await new StockService().returnLoan(
+      "loan-2",
+      "admin-1",
+      undefined,
+      "lot-2",
+    );
+
+    expect(prisma.stockLot.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "lot-2" },
+        data: { quantity: { increment: 2 } },
+      }),
+    );
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          type: "LOAN_RETURN",
+          lotId: "lot-2",
+          balanceBefore: 7,
+          balanceAfter: 7,
+        }),
+      }),
+    );
+  });
+
+  it("creates a new expiry lot when returning beverage with a different HSD", async () => {
+    vi.mocked(prisma.stockLoan.findUnique).mockResolvedValue({
+      id: "loan-3",
+      itemId: "item-1",
+      lotId: "lot-1",
+      quantity: 2,
+      borrower: "Phòng bar",
+      status: "BORROWED",
+      item: {
+        id: "item-1",
+        category: { code: "WATER", name: "Water" },
+        stockLots: [{ id: "lot-1", quantity: 4 }],
+      },
+    } as any);
+    vi.mocked(prisma.stockLot.findFirst).mockReset();
+    vi.mocked(prisma.stockLot.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.stockLot.create).mockReset();
+    vi.mocked(prisma.stockLot.create).mockResolvedValue({
+      id: "lot-new",
+      itemId: "item-1",
+    } as any);
+    vi.mocked(prisma.stockBalance.upsert).mockResolvedValue({
+      itemId: "item-1",
+      quantity: 4,
+    } as any);
+    vi.mocked(prisma.stockLoan.update).mockResolvedValue({
+      id: "loan-3",
+      lotId: "lot-new",
+    } as any);
+    vi.mocked(prisma.stockMovement.create).mockResolvedValue({} as any);
+
+    await new StockService().returnLoan(
+      "loan-3",
+      "admin-1",
+      undefined,
+      undefined,
+      "2027-06-30",
+      "WATER-JUN",
+    );
+
+    expect(prisma.stockLot.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          itemId: "item-1",
+          quantity: 2,
+          batchCode: "WATER-JUN",
+        }),
+      }),
+    );
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          type: "LOAN_RETURN",
+          lotId: "lot-new",
+          balanceBefore: 4,
+          balanceAfter: 4,
+        }),
+      }),
+    );
+  });
 });

@@ -15,10 +15,22 @@ export default defineEventHandler(async (event) => {
     const id = event.context.params?.id;
     if (!id)
       throw createError({ statusCode: 400, statusMessage: "Loan ID required" });
-    const body = await readBody<{ note?: string }>(event);
+    const body = await readBody<{
+      note?: string;
+      targetLotId?: string;
+      newExpiresAt?: string;
+      newBatchCode?: string;
+    }>(event);
     return {
       success: true,
-      data: await service.returnLoan(id, user.id, body?.note),
+      data: await service.returnLoan(
+        id,
+        user.id,
+        body?.note,
+        body?.targetLotId,
+        body?.newExpiresAt,
+        body?.newBatchCode,
+      ),
     };
   } catch (error) {
     throw createError({

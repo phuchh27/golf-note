@@ -36,6 +36,12 @@ export const appRoutes: Routes = [
     canActivate: [authGuard, adminGuard],
   },
   {
+    path: "admin/users",
+    loadComponent: () =>
+      import("./pages/admin/user-manager.page").then((m) => m.default),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
     path: "handover",
     pathMatch: "full",
     loadComponent: () =>

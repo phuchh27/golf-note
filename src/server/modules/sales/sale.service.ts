@@ -1,4 +1,5 @@
 import { prisma } from "../../core/database/prisma.client";
+import type { Prisma } from "../../../../generated/prisma/client";
 
 import type { CreateSaleInput, SaleListQuery } from "./sale.types";
 
@@ -20,7 +21,8 @@ export class SaleService {
 
     if (dateTo) dateTo.setHours(23, 59, 59, 999);
 
-    const where = {
+    const where: Prisma.SaleWhereInput = {
+      status: "COMPLETED",
       ...(query.customerType ? { customerType: query.customerType } : {}),
       ...(query.roomNumber
         ? { roomNumber: { contains: query.roomNumber.trim() } }
@@ -55,7 +57,7 @@ export class SaleService {
       items,
       summary: {
         totalSales: total,
-        totalAmount: aggregate._sum.totalAmount ?? 0,
+        totalAmount: aggregate._sum?.totalAmount ?? 0,
       },
       pagination: {
         page,
@@ -317,6 +319,89 @@ export class SaleService {
         },
         movements: createdItems.map(({ movement }) => movement),
       };
+    });
+  }
+
+  async cancelSale(saleId: string, actorId: string) {
+    if (!saleId) throw new Error("SALE_ID_REQUIRED");
+
+    return prisma.$transaction(async (tx) => {
+      const sale = await tx.sale.findUnique({
+        where: { id: saleId },
+        include: {
+          items: {
+            include: {
+              item: true,
+              lot: true,
+            },
+          },
+        },
+      });
+
+      if (!sale) throw new Error("SALE_NOT_FOUND");
+      if (sale.status === "CANCELLED") throw new Error("SALE_ALREADY_CANCELLED");
+
+      const balanceByItem = new Map<string, number>();
+
+      for (const line of sale.items) {
+        const quantity = Number(line.quantity);
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          throw new Error("SALE_ITEM_INVALID");
+        }
+
+        if (line.lotId) {
+          const lot = await tx.stockLot.findUnique({
+            where: { id: line.lotId },
+            select: { id: true, itemId: true, quantity: true },
+          });
+          if (!lot) throw new Error("SALE_LOT_NOT_FOUND_FOR_RETURN");
+          if (lot.itemId !== line.itemId) throw new Error("SALE_LOT_ITEM_MISMATCH");
+
+          await tx.stockLot.update({
+            where: { id: line.lotId },
+            data: { quantity: { increment: quantity } },
+          });
+        }
+
+        const storedBalance = await tx.stockBalance.upsert({
+          where: { itemId: line.itemId },
+          update: {},
+          create: { itemId: line.itemId, quantity: 0 },
+          select: { quantity: true },
+        });
+        const balance =
+          balanceByItem.get(line.itemId) ?? Number(storedBalance.quantity);
+        const balanceAfter = balance + quantity;
+
+        await tx.stockBalance.update({
+          where: { itemId: line.itemId },
+          data: { quantity: balanceAfter },
+        });
+
+        await tx.stockMovement.create({
+          data: {
+            itemId: line.itemId,
+            lotId: line.lotId,
+            saleItemId: line.id,
+            type: "RETURN_IN",
+            quantity,
+            balanceBefore: balance,
+            balanceAfter,
+            unitCost: Number(line.unitPrice),
+            note: `Hoàn lượt bán ${saleId}`,
+            createdBy: actorId,
+          },
+        });
+
+        balanceByItem.set(line.itemId, balanceAfter);
+      }
+
+      await tx.sale.update({
+        where: { id: saleId },
+        data: { status: "CANCELLED" },
+      });
+
+      return { id: saleId, cancelled: true };
     });
   }
 
