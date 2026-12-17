@@ -18,6 +18,12 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum TrustedDeviceStatus {
+  PENDING
+  APPROVED
+  REVOKED
+}
+
 model User {
   id           String     @id @default(uuid())
   username     String     @unique
@@ -31,20 +37,57 @@ model User {
   sessions         Session[]
   roleAssignments  UserRoleAssignment[]
   permissionGrants UserPermissionAssignment[]
+  pushSubscriptions PushSubscription[]
+  trustedDevices   TrustedDevice[]
 }
 
-model Session {
-  id        String    @id @default(uuid())
+model PushSubscription {
+  id        String   @id @default(uuid())
   userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  createdAt DateTime  @default(now())
-  revokedAt DateTime?
+  endpoint  String   @unique @db.Text
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Session {
+  id              String         @id @default(uuid())
+  userId          String
+  tokenHash       String         @unique
+  trustedDeviceId String?
+  expiresAt       DateTime
+  createdAt       DateTime       @default(now())
+  revokedAt       DateTime?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trustedDevice TrustedDevice? @relation(fields: [trustedDeviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
   @@index([expiresAt])
+  @@index([trustedDeviceId])
+}
+
+model TrustedDevice {
+  id          String              @id @default(uuid())
+  userId      String
+  tokenHash   String              @unique
+  label       String
+  userAgent   String?
+  status      TrustedDeviceStatus @default(PENDING)
+  createdAt   DateTime            @default(now())
+  lastSeenAt  DateTime            @default(now())
+  approvedAt  DateTime?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions Session[]
+
+  @@index([userId, status])
+  @@index([lastSeenAt])
 }
 
 model Role {

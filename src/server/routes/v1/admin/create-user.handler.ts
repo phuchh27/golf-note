@@ -45,6 +45,17 @@ export function createCreateUserHandler(
       roles?: string[];
     }>(event);
 
+    if (
+      !roles.includes("SUPER_ADMIN") &&
+      (body?.role?.toUpperCase() === "SUPER_ADMIN" ||
+        body?.roles?.some((role) => role.toUpperCase() === "SUPER_ADMIN"))
+    ) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: "SUPER_ADMIN_REQUIRED",
+      });
+    }
+
     const username = body?.username?.trim();
     const fullName = body?.fullName?.trim();
     const password = body?.password;

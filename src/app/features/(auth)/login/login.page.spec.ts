@@ -1,4 +1,5 @@
 import { DOCUMENT } from "@angular/common";
+import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,6 +93,63 @@ describe("LoginPage", () => {
     await component.login();
 
     expect(document.cookie).not.toContain(REMEMBERED_USERNAME_COOKIE);
+    fixture.destroy();
+  });
+
+  it("reports server errors separately from invalid credentials", async () => {
+    authService.login.mockRejectedValue(
+      new HttpErrorResponse({ status: 503 }),
+    );
+    const fixture = TestBed.createComponent(LoginPage);
+    const component = fixture.componentInstance;
+    component.username = "alex";
+    component.password = "password";
+
+    await component.login();
+
+    expect(component.errorMessage()).toBe(
+      "Không thể kết nối máy chủ. Vui lòng thử lại sau.",
+    );
+    expect(toastService.error).toHaveBeenCalledWith(
+      "Không thể kết nối máy chủ. Vui lòng thử lại sau.",
+    );
+    fixture.destroy();
+  });
+
+  it("reports incorrect credentials for an unauthorized login", async () => {
+    authService.login.mockRejectedValue(
+      new HttpErrorResponse({ status: 401 }),
+    );
+    const fixture = TestBed.createComponent(LoginPage);
+    const component = fixture.componentInstance;
+    component.username = "alex";
+    component.password = "wrong-password";
+
+    await component.login();
+
+    expect(component.errorMessage()).toBe(
+      "Tên đăng nhập hoặc mật khẩu không chính xác.",
+    );
+    fixture.destroy();
+  });
+
+  it("explains that a new device needs admin approval", async () => {
+    authService.login.mockRejectedValue(
+      new HttpErrorResponse({
+        status: 403,
+        error: { statusMessage: "DEVICE_APPROVAL_REQUIRED" },
+      }),
+    );
+    const fixture = TestBed.createComponent(LoginPage);
+    const component = fixture.componentInstance;
+    component.username = "alex";
+    component.password = "password";
+
+    await component.login();
+
+    expect(component.errorMessage()).toBe(
+      "Thiết bị mới đang chờ admin duyệt. Hãy thử đăng nhập lại sau khi được duyệt.",
+    );
     fixture.destroy();
   });
 

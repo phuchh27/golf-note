@@ -56,6 +56,19 @@ interface ReportSale {
   items: ReportSaleItem[];
 }
 
+interface DamageRecord {
+  id: string;
+  damagedAt: string;
+  quantity: number | string;
+  note?: string | null;
+  itemId: string;
+  sku: string;
+  itemName: string;
+  unit: string;
+  expiresAt?: string | null;
+  batchCode?: string | null;
+}
+
 interface InventoryReport {
   id: string;
   reportDate: string;
@@ -72,6 +85,7 @@ interface InventoryReport {
   _count?: { inventoryItems: number; sales: number };
   inventoryItems?: ReportItem[];
   sales?: ReportSale[];
+  damages?: DamageRecord[];
 }
 
 interface MonthlySummaryItem {
@@ -114,6 +128,8 @@ interface MonthlySummarySale {
     unit: string;
     quantity: number | string;
     expiresAt?: string | null;
+    categoryCode?: string | null;
+    categoryName?: string | null;
     unitPrice: number | string;
     totalPrice: number | string;
   }>;
@@ -128,6 +144,7 @@ interface MonthlyInventorySummary {
   salesTotal: number;
   categories: MonthlySummaryCategory[];
   sales: MonthlySummarySale[];
+  damages: DamageRecord[];
 }
 
 interface ApiResponse<T> {
@@ -248,6 +265,36 @@ export default class InventoryReportsPage implements OnInit {
     return sale.customerName || this.languageService.dictionary().inventoryReports.externalGuest;
   }
 
+  isEquipmentCategory(code: string, name: string): boolean {
+    return /EQUIPMENT/i.test(`${code} ${name}`);
+  }
+
+  expiryTone(expiresAt?: string | null): "green" | "amber" | "red" | "none" {
+    if (!expiresAt) return "none";
+    const expiry = new Date(expiresAt);
+    const now = new Date();
+    const months =
+      (expiry.getUTCFullYear() - now.getUTCFullYear()) * 12 +
+      expiry.getUTCMonth() -
+      now.getUTCMonth();
+    if (expiry.getTime() <= now.getTime()) return "red";
+    if (months < 1) return "red";
+    if (months < 3) return "amber";
+    return "green";
+  }
+
+  sortedMonthlyCategories(categories: MonthlySummaryCategory[]): MonthlySummaryCategory[] {
+    const rank = (category: MonthlySummaryCategory): number => {
+      const value = `${category.code} ${category.name}`.toUpperCase();
+      if (/BEER/.test(value)) return 0;
+      if (/SOFT.?DRINK|SOFTDRINK/.test(value)) return 1;
+      if (/WATER/.test(value)) return 2;
+      if (/EQUIPMENT/.test(value)) return 3;
+      return 4;
+    };
+    return [...categories].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  }
+
   async saveMonthlySummaryImage(): Promise<void> {
     const summary = this.monthlySummary();
     if (!summary) return;
@@ -259,25 +306,50 @@ export default class InventoryReportsPage implements OnInit {
       lines.push({ text, size, color, weight, indent });
     addLine("GOLF NOTE", 25, "#0f766e", 700);
     addLine(`${labels.monthlyTitle} · ${summary.month}`, 26, "#111827", 700);
-    addLine(`${labels.item}: ${summary.itemCount} · ${labels.transactions}: ${summary.transactionCount} · ${labels.sold}: ${summary.soldQuantity} · ${labels.revenue}: ${this.formatAmount(summary.salesTotal)}`, 16);
-    for (const category of summary.categories) {
+    addLine(`${labels.item}: ${summary.itemCount} · ${labels.transactions}: ${summary.transactionCount} · ${labels.sold}: ${summary.soldQuantity}`, 16);
+    for (const category of this.sortedMonthlyCategories(summary.categories)) {
       addLine(`${labels.category}: ${category.name}`, 21, "#0f766e", 700);
       for (const item of category.items) {
-        addLine(`${item.name} (${item.sku}) · ${labels.remainingQuantity}: ${item.quantity} ${item.unit} · ${labels.sold}: ${item.soldQuantity} ${item.unit} · ${labels.soldRevenue}: ${this.formatAmount(item.soldRevenue)}`, 16, "#1f2937", 700, 1);
-        if (item.lots.length) {
+        const equipment = this.isEquipmentCategory(category.code, category.name);
+        addLine(
+          equipment
+            ? `${item.name} (${item.sku}) · ${labels.quantity}: ${item.quantity} ${item.unit}`
+            : `${item.name} (${item.sku}) · ${labels.remainingQuantity}: ${item.quantity} ${item.unit}`,
+          16,
+          "#1f2937",
+          700,
+          1,
+        );
+        if (!equipment && item.lots.length) {
           for (const lot of item.lots) {
-            addLine(`HSD ${lot.expiresAt ? this.formatDate(lot.expiresAt, language) : "—"} · ${lot.batchCode || "Không mã lô"} · ${labels.remainingQuantity}: ${lot.quantity} ${item.unit}`, 14, "#64748b", 400, 2);
+            const tone = this.expiryTone(lot.expiresAt);
+            const expiryColor =
+              tone === "green"
+                ? "#15803d"
+                : tone === "amber"
+                  ? "#b45309"
+                  : tone === "red"
+                    ? "#b91c1c"
+                    : "#64748b";
+            addLine(`HSD ${lot.expiresAt ? this.formatDate(lot.expiresAt, language) : "—"} · ${lot.batchCode || "Không mã lô"} · ${labels.remainingQuantity}: ${lot.quantity} ${item.unit}`, 14, expiryColor, 400, 2);
           }
-        } else {
-          addLine("Không theo dõi hạn sử dụng", 14, "#64748b", 400, 2);
         }
+      }
+    }
+    if (summary.damages?.length) {
+      addLine("BÁO CÁO HƯ HỎNG", 21, "#b91c1c", 700);
+      for (const damage of summary.damages) {
+        const tone = this.expiryTone(damage.expiresAt);
+        const expiryColor = tone === "green" ? "#15803d" : tone === "amber" ? "#b45309" : tone === "red" ? "#b91c1c" : "#64748b";
+        addLine(`${damage.itemName} (${damage.sku}) × ${damage.quantity} ${damage.unit}`, 15, "#1f2937", 700);
+        addLine(`HSD ${damage.expiresAt ? this.formatDate(damage.expiresAt, language) : "Không áp dụng"} · ${damage.note || "—"}`, 14, expiryColor, 400, 1);
       }
     }
     addLine(labels.salesDetails, 21, "#0f766e", 700);
     for (const sale of summary.sales) {
-      addLine(`${this.formatDateTime(sale.soldAt, language)} · ${this.monthlyCustomerLabel(sale)} · ${sale.sellerName || "—"} · ${this.formatAmount(sale.totalAmount)}`, 15, "#1f2937", 700);
+      addLine(`${this.formatDateTime(sale.soldAt, language)} · ${this.monthlyCustomerLabel(sale)} · ${sale.sellerName || "—"}`, 15, "#1f2937", 700);
       for (const line of sale.items) {
-        addLine(`${line.itemName} × ${line.quantity} ${line.unit} · HSD ${line.expiresAt ? this.formatDate(line.expiresAt, language) : "—"} · ${this.formatAmount(line.totalPrice)}`, 14, "#64748b", 400, 1);
+        addLine(`${line.itemName} × ${line.quantity} ${line.unit}`, 14, "#64748b", 400, 1);
       }
     }
     const height = 60 + lines.reduce((sum, line) => sum + line.size + 15, 0) + 35;
@@ -343,25 +415,6 @@ export default class InventoryReportsPage implements OnInit {
 
   private async shareOrDownloadImage(blob: Blob, fileName: string): Promise<void> {
     const labels = this.languageService.dictionary().inventoryReports;
-    const file = new File([blob], fileName, { type: "image/png" });
-    const shareNavigator = navigator as Navigator & {
-      canShare?: (data: ShareData) => boolean;
-      share?: (data: ShareData) => Promise<void>;
-    };
-    if (shareNavigator.share && shareNavigator.canShare?.({ files: [file] })) {
-      try {
-        await shareNavigator.share({ files: [file], title: labels.monthlyTitle });
-        this.toast.success(labels.imageDownloaded);
-        return;
-      } catch (error) {
-        if (this.isShareCancelled(error)) throw error;
-        if (!(error instanceof DOMException) || error.name !== "NotAllowedError") {
-          throw error;
-        }
-        // Some mobile browsers lose transient user activation while the PNG is rendered.
-        // Fall back to a file download so the report is still available to the user.
-      }
-    }
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -634,6 +687,29 @@ export default class InventoryReportsPage implements OnInit {
     }
     if (!report.sales.length)
       text(labels.noSales, { size: 15, color: "#64748b" });
+    if (report.damages?.length) {
+      separator();
+      text("BÁO CÁO HƯ HỎNG", { size: 20, color: "#b91c1c", weight: 700 });
+      for (const damage of report.damages) {
+        text(
+          `${damage.itemName} × ${damage.quantity} ${damage.unit}`,
+          { size: 15, weight: 700 },
+        );
+        const tone = this.expiryTone(damage.expiresAt);
+        const expiryColor =
+          tone === "green"
+            ? "#15803d"
+            : tone === "amber"
+              ? "#b45309"
+              : tone === "red"
+                ? "#b91c1c"
+                : "#64748b";
+        text(
+          `HSD ${damage.expiresAt ? new Date(damage.expiresAt).toLocaleDateString(language === "vi" ? "vi-VN" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric" }) : "Không áp dụng"} · ${damage.note || "—"}`,
+          { size: 13, color: expiryColor, x: 76 },
+        );
+      }
+    }
     elements.push(`<path d="M520 ${y - 5} H${width - 56}" stroke="#cbd5e1"/>`);
     y += 19;
     elements.push(

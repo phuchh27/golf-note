@@ -6,9 +6,12 @@ export class IdentityService {
   constructor(private readonly passwordService = new PasswordService()) {}
 
   async authenticate(username: string, password: string) {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: {
-        username,
+        username: {
+          equals: username.trim(),
+          mode: "insensitive",
+        },
       },
       include: {
         roleAssignments: {

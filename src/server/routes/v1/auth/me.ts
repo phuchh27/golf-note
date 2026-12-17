@@ -2,6 +2,8 @@ import {
   createError,
   defineEventHandler,
   getCookie,
+  getHeader,
+  setCookie,
 } from 'h3';
 
 import { SessionService } from '../../../modules/identity';
@@ -21,18 +23,30 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const user =
-    await sessionService.getUserBySessionToken(
-      token,
-    );
+  const trustedSession = await sessionService.trustCurrentSessionDevice(
+    token,
+    getCookie(event, 'golf_note_device'),
+    getHeader(event, 'user-agent'),
+  );
 
-  if (!user) {
+  if (!trustedSession) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Session expired or invalid',
     });
   }
 
+  if (trustedSession.deviceToken) {
+    setCookie(event, 'golf_note_device', trustedSession.deviceToken, {
+      httpOnly: true,
+      secure: process.env['NODE_ENV'] === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 365 * 24 * 60 * 60,
+    });
+  }
+
+  const user = trustedSession.user;
   return {
     success: true,
 

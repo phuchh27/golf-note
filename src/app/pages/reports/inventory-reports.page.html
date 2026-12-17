@@ -103,21 +103,51 @@
         </div>
       </header>
       <p class="px-5 pt-4 text-xs text-(--color-text-muted) sm:px-6">{{ languageService.dictionary().inventoryReports.saveImageInstructions }}</p>
-      <div class="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4 sm:px-6">
+      <div class="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 sm:px-6">
         <article class="rounded-2xl bg-(--color-background-soft) p-4"><p class="text-xs text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.item }}</p><p class="mt-2 text-2xl font-bold">{{ summary.itemCount }}</p></article>
         <article class="rounded-2xl bg-(--color-background-soft) p-4"><p class="text-xs text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.category }}</p><p class="mt-2 text-2xl font-bold">{{ summary.categoryCount }}</p></article>
         <article class="rounded-2xl bg-(--color-background-soft) p-4"><p class="text-xs text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.sold }} · {{ languageService.dictionary().inventoryReports.transactions }}</p><p class="mt-2 text-2xl font-bold">{{ summary.soldQuantity | number: '1.0-3' }} · {{ summary.transactionCount }}</p></article>
-        <article class="rounded-2xl bg-(--color-background-soft) p-4"><p class="text-xs text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.revenue }}</p><p class="mt-2 text-2xl font-bold">{{ summary.salesTotal | number: '1.0-2' }}</p></article>
       </div>
 
       <div class="space-y-7 px-5 pb-6 sm:px-6">
+        @if (summary.damages?.length) {
+          <section>
+            <h3 class="mb-3 text-lg font-bold text-rose-700">Báo cáo hư hỏng</h3>
+            <div class="overflow-x-auto rounded-2xl border border-rose-100">
+              <table class="w-full min-w-180 text-left text-sm">
+                <thead class="bg-rose-50 text-[10px] uppercase tracking-wide text-rose-700"><tr><th class="px-4 py-3">Thời gian</th><th class="px-4 py-3">Vật phẩm</th><th class="px-4 py-3">Hạn sử dụng</th><th class="px-4 py-3 text-right">Số lượng hư hỏng</th><th class="px-4 py-3">Tình trạng</th></tr></thead>
+                <tbody>
+                  @for (damage of summary.damages; track damage.id) {
+                    <tr class="border-t border-rose-100 align-top">
+                      <td class="whitespace-nowrap px-4 py-3">{{ damage.damagedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td class="px-4 py-3 font-semibold">{{ damage.itemName }}<span class="block text-xs text-(--color-text-muted)">{{ damage.sku }} · {{ damage.batchCode || 'Không mã lô' }}</span></td>
+                      <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-1 text-xs font-bold" [class.bg-emerald-50]="expiryTone(damage.expiresAt) === 'green'" [class.text-emerald-700]="expiryTone(damage.expiresAt) === 'green'" [class.bg-amber-50]="expiryTone(damage.expiresAt) === 'amber'" [class.text-amber-700]="expiryTone(damage.expiresAt) === 'amber'" [class.bg-rose-100]="expiryTone(damage.expiresAt) === 'red'" [class.text-rose-700]="expiryTone(damage.expiresAt) === 'red'" [class.text-(--color-text-muted)]="expiryTone(damage.expiresAt) === 'none'">{{ damage.expiresAt ? (damage.expiresAt | date: 'dd/MM/yyyy') : 'Không áp dụng' }}</span></td>
+                      <td class="px-4 py-3 text-right font-bold text-rose-700">{{ damage.quantity }} {{ damage.unit }}</td>
+                      <td class="px-4 py-3 text-(--color-text-secondary)">{{ damage.note || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
         <section>
           <h3 class="mb-3 text-lg font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.stockSection }}</h3>
-          @for (category of summary.categories; track category.id) {
+          @for (category of sortedMonthlyCategories(summary.categories); track category.id) {
             <div class="mb-4 overflow-x-auto rounded-2xl border border-black/5 last:mb-0">
               <div class="border-b border-black/5 bg-(--color-background-soft) px-4 py-3"><h4 class="font-bold text-(--color-text-primary)">{{ category.name }}</h4><p class="mt-0.5 text-xs text-(--color-text-muted)">{{ category.code }}</p></div>
+              @if (isEquipmentCategory(category.code, category.name)) {
+              <table class="w-full min-w-140 text-left text-sm">
+                <thead class="text-[10px] uppercase tracking-wide text-(--color-text-muted)"><tr><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.item }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.quantity }}</th></tr></thead>
+                <tbody>
+                  @for (item of category.items; track item.id) {
+                    <tr class="border-t border-black/5"><td class="px-4 py-3"><p class="font-semibold">{{ item.name }}</p><p class="mt-1 text-xs text-(--color-text-muted)">{{ item.sku }} · {{ item.unit }}</p></td><td class="px-4 py-3 text-right font-bold">{{ item.quantity | number: '1.0-3' }} {{ item.unit }}</td></tr>
+                  }
+                </tbody>
+              </table>
+              } @else {
               <table class="w-full min-w-220 text-left text-sm">
-                <thead class="text-[10px] uppercase tracking-wide text-(--color-text-muted)"><tr><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.item }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.condition }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.remainingQuantity }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.expiryDate }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.lotQuantity }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.sold }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.soldRevenue }}</th></tr></thead>
+                <thead class="text-[10px] uppercase tracking-wide text-(--color-text-muted)"><tr><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.item }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.condition }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.remainingQuantity }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.expiryDate }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.lotQuantity }}</th></tr></thead>
                 <tbody>
                   @for (item of category.items; track item.id) {
                     @if (item.lots.length) {
@@ -129,8 +159,6 @@
                             <td class="px-4 py-3 text-right font-bold" [attr.rowspan]="item.lots.length">{{ item.quantity | number: '1.0-3' }} {{ item.unit }}</td>
                             <td class="px-4 py-3">{{ lot.expiresAt ? (lot.expiresAt | date: 'dd/MM/yyyy') : '—' }}<span class="block text-xs text-(--color-text-muted)">{{ lot.batchCode || '—' }}</span></td>
                             <td class="px-4 py-3 text-right">{{ lot.quantity | number: '1.0-3' }} {{ item.unit }}</td>
-                            <td class="px-4 py-3 text-right" [attr.rowspan]="item.lots.length">{{ item.soldQuantity | number: '1.0-3' }} {{ item.unit }}</td>
-                            <td class="px-4 py-3 text-right" [attr.rowspan]="item.lots.length">{{ item.soldRevenue | number: '1.0-2' }}</td>
                           } @else {
                             <td class="px-4 py-3">{{ lot.expiresAt ? (lot.expiresAt | date: 'dd/MM/yyyy') : '—' }}<span class="block text-xs text-(--color-text-muted)">{{ lot.batchCode || '—' }}</span></td>
                             <td class="px-4 py-3 text-right">{{ lot.quantity | number: '1.0-3' }} {{ item.unit }}</td>
@@ -138,11 +166,12 @@
                         </tr>
                       }
                     } @else {
-                      <tr class="border-t border-black/5"><td class="px-4 py-3"><p class="font-semibold">{{ item.name }}</p><p class="mt-1 text-xs text-(--color-text-muted)">{{ item.sku }} · {{ item.unit }}</p></td><td class="px-4 py-3">{{ item.status }}</td><td class="px-4 py-3 text-right font-bold">{{ item.quantity | number: '1.0-3' }} {{ item.unit }}</td><td class="px-4 py-3">—</td><td class="px-4 py-3 text-right">—</td><td class="px-4 py-3 text-right">{{ item.soldQuantity | number: '1.0-3' }} {{ item.unit }}</td><td class="px-4 py-3 text-right">{{ item.soldRevenue | number: '1.0-2' }}</td></tr>
+                      <tr class="border-t border-black/5"><td class="px-4 py-3"><p class="font-semibold">{{ item.name }}</p><p class="mt-1 text-xs text-(--color-text-muted)">{{ item.sku }} · {{ item.unit }}</p></td><td class="px-4 py-3">{{ item.status }}</td><td class="px-4 py-3 text-right font-bold">{{ item.quantity | number: '1.0-3' }} {{ item.unit }}</td><td class="px-4 py-3">—</td><td class="px-4 py-3 text-right">—</td></tr>
                     }
                   }
                 </tbody>
               </table>
+              }
             </div>
           } @empty {
             <p class="rounded-2xl bg-(--color-background-soft) p-5 text-center text-sm text-(--color-text-muted)">{{ languageService.dictionary().inventoryReports.noItems }}</p>
@@ -150,17 +179,17 @@
         </section>
 
         <section>
-          <div class="mb-3"><h3 class="text-lg font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.salesDetails }}</h3><p class="mt-1 text-sm text-(--color-text-secondary)">{{ summary.sales.length }} {{ languageService.dictionary().inventoryReports.transactions }} · {{ languageService.dictionary().inventoryReports.revenue }}: {{ summary.salesTotal | number: '1.0-2' }}</p></div>
+          <div class="mb-3"><h3 class="text-lg font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.salesDetails }}</h3><p class="mt-1 text-sm text-(--color-text-secondary)">{{ summary.sales.length }} {{ languageService.dictionary().inventoryReports.transactions }}</p></div>
           <div class="overflow-x-auto rounded-2xl border border-black/5">
             <table class="w-full min-w-240 text-left text-sm">
-              <thead class="bg-black/2.5 text-[10px] uppercase tracking-wide text-(--color-text-muted)"><tr><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.time }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.customer }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.seller }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.item }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.expiryDate }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.sold }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.revenue }}</th></tr></thead>
+              <thead class="bg-black/2.5 text-[10px] uppercase tracking-wide text-(--color-text-muted)"><tr><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.time }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.customer }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.seller }}</th><th class="px-4 py-3">{{ languageService.dictionary().inventoryReports.item }}</th><th class="px-4 py-3 text-right">{{ languageService.dictionary().inventoryReports.sold }}</th></tr></thead>
               <tbody>
                 @for (sale of summary.sales; track sale.id) {
                   @for (line of sale.items; track line.id) {
-                    <tr class="border-t border-black/5"><td class="whitespace-nowrap px-4 py-3">{{ sale.soldAt | date: 'dd/MM/yyyy HH:mm' }}</td><td class="px-4 py-3">{{ monthlyCustomerLabel(sale) }}</td><td class="px-4 py-3">{{ sale.sellerName || '—' }}</td><td class="px-4 py-3 font-medium">{{ line.itemName }}<span class="block text-xs text-(--color-text-muted)">{{ line.sku }}</span></td><td class="px-4 py-3">{{ line.expiresAt ? (line.expiresAt | date: 'dd/MM/yyyy') : '—' }}</td><td class="px-4 py-3 text-right">{{ line.quantity }} {{ line.unit }}</td><td class="px-4 py-3 text-right font-semibold">{{ line.totalPrice | number: '1.0-2' }}</td></tr>
+                    <tr class="border-t border-black/5"><td class="whitespace-nowrap px-4 py-3">{{ sale.soldAt | date: 'dd/MM/yyyy HH:mm' }}</td><td class="px-4 py-3">{{ monthlyCustomerLabel(sale) }}</td><td class="px-4 py-3">{{ sale.sellerName || '—' }}</td><td class="px-4 py-3 font-medium">{{ line.itemName }}<span class="block text-xs text-(--color-text-muted)">{{ line.sku }}</span></td><td class="px-4 py-3 text-right">{{ line.quantity }} {{ line.unit }}</td></tr>
                   }
                 } @empty {
-                  <tr><td colspan="7" class="px-4 py-8 text-center text-(--color-text-muted)">{{ languageService.dictionary().inventoryReports.noSales }}</td></tr>
+                  <tr><td colspan="5" class="px-4 py-8 text-center text-(--color-text-muted)">{{ languageService.dictionary().inventoryReports.noSales }}</td></tr>
                 }
               </tbody>
             </table>
@@ -200,6 +229,28 @@
               </tbody></table>
             </div>
           </section>
+
+          @if (report.damages?.length) {
+            <section>
+              <h3 class="mb-3 text-lg font-bold text-rose-700">Báo cáo hư hỏng</h3>
+              <div class="overflow-x-auto rounded-2xl border border-rose-100">
+                <table class="w-full min-w-180 text-left text-sm">
+                  <thead class="bg-rose-50 text-[10px] uppercase tracking-wide text-rose-700"><tr><th class="px-4 py-3">Thời gian</th><th class="px-4 py-3">Vật phẩm</th><th class="px-4 py-3">Hạn sử dụng</th><th class="px-4 py-3 text-right">Số lượng hư hỏng</th><th class="px-4 py-3">Tình trạng</th></tr></thead>
+                  <tbody>
+                    @for (damage of report.damages; track damage.id) {
+                      <tr class="border-t border-rose-100 align-top">
+                        <td class="whitespace-nowrap px-4 py-3">{{ damage.damagedAt | date: 'HH:mm' }}</td>
+                        <td class="px-4 py-3 font-semibold">{{ damage.itemName }}<span class="block text-xs text-(--color-text-muted)">{{ damage.sku }} · {{ damage.batchCode || 'Không mã lô' }}</span></td>
+                        <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-1 text-xs font-bold" [class.bg-emerald-50]="expiryTone(damage.expiresAt) === 'green'" [class.text-emerald-700]="expiryTone(damage.expiresAt) === 'green'" [class.bg-amber-50]="expiryTone(damage.expiresAt) === 'amber'" [class.text-amber-700]="expiryTone(damage.expiresAt) === 'amber'" [class.bg-rose-100]="expiryTone(damage.expiresAt) === 'red'" [class.text-rose-700]="expiryTone(damage.expiresAt) === 'red'" [class.text-(--color-text-muted)]="expiryTone(damage.expiresAt) === 'none'">{{ damage.expiresAt ? (damage.expiresAt | date: 'dd/MM/yyyy') : 'Không áp dụng' }}</span></td>
+                        <td class="px-4 py-3 text-right font-bold text-rose-700">{{ damage.quantity }} {{ damage.unit }}</td>
+                        <td class="px-4 py-3 text-(--color-text-secondary)">{{ damage.note || '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
 
           <section>
             <h3 class="mb-3 text-lg font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.stockSection }}</h3>

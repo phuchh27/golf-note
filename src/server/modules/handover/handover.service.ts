@@ -1,4 +1,5 @@
 import { prisma } from "../../core/database/prisma.client";
+import { sendHandoverPush } from "../notifications/push-notification.service";
 
 const TASK_STATUSES = new Set([
   "OPEN",
@@ -113,6 +114,12 @@ export class HandoverService {
       });
       return created;
     });
+
+    try {
+      await sendHandoverPush(task);
+    } catch (error) {
+      console.error("[HandoverService] Failed to send new-task push", error);
+    }
 
     return (await this.attachUserNames([task]))[0];
   }

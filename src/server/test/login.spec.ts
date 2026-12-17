@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApp, createRouter, toNodeListener } from "h3";
 
@@ -29,6 +29,7 @@ describe("Login API", () => {
 
     const sessionService = {
       createSession: vi.fn(),
+      requestTrustedDevice: vi.fn(),
     };
 
     const app = createTestApp(identityService, sessionService);
@@ -53,6 +54,7 @@ describe("Login API", () => {
 
     const sessionService = {
       createSession: vi.fn(),
+      requestTrustedDevice: vi.fn(),
     };
 
     const app = createTestApp(identityService, sessionService);
@@ -73,6 +75,11 @@ describe("Login API", () => {
 
     const sessionService = {
       createSession: vi.fn(),
+      requestTrustedDevice: vi.fn().mockResolvedValue({
+        deviceId: "device-1",
+        deviceToken: "approved-device-token",
+        approved: true,
+      }),
     };
 
     const app = createTestApp(identityService, sessionService);
@@ -112,6 +119,11 @@ describe("Login API", () => {
         token: "test-session-token",
         expiresAt,
       }),
+      requestTrustedDevice: vi.fn().mockResolvedValue({
+        deviceId: "device-1",
+        deviceToken: "approved-device-token",
+        approved: true,
+      }),
     };
 
     const app = createTestApp(identityService, sessionService);
@@ -138,7 +150,11 @@ describe("Login API", () => {
 
     expect(identityService.authenticate).toHaveBeenCalledWith("admin", "admin");
 
-    expect(sessionService.createSession).toHaveBeenCalledWith("user-1", false);
+    expect(sessionService.createSession).toHaveBeenCalledWith(
+      "user-1",
+      false,
+      "device-1",
+    );
 
     const cookiesRaw = response.headers["set-cookie"];
 
@@ -150,6 +166,9 @@ describe("Login API", () => {
 
     expect(
       cookies.some((cookie: string) => cookie.includes("golf_note_session=")),
+    ).toBe(true);
+    expect(
+      cookies.some((cookie: string) => cookie.includes("golf_note_device=")),
     ).toBe(true);
 
     expect(cookies.some((cookie: string) => cookie.includes("HttpOnly"))).toBe(
@@ -176,6 +195,11 @@ describe("Login API", () => {
         token: "test-session-token",
         expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       }),
+      requestTrustedDevice: vi.fn().mockResolvedValue({
+        deviceId: "device-1",
+        deviceToken: "approved-device-token",
+        approved: true,
+      }),
     };
 
     const app = createTestApp(identityService, sessionService);
@@ -189,7 +213,11 @@ describe("Login API", () => {
       });
 
     expect(response.status).toBe(200);
-    expect(sessionService.createSession).toHaveBeenCalledWith("user-1", true);
+    expect(sessionService.createSession).toHaveBeenCalledWith(
+      "user-1",
+      true,
+      "device-1",
+    );
 
     const cookiesRaw = response.headers["set-cookie"];
     const cookies: string[] = Array.isArray(cookiesRaw)
@@ -197,5 +225,37 @@ describe("Login API", () => {
       : [cookiesRaw as string];
 
     expect(cookies.some((cookie) => cookie.includes("Expires="))).toBe(true);
+  });
+
+  it("denies login on a device that has not been approved", async () => {
+    const identityService = {
+      authenticate: vi.fn().mockResolvedValue({
+        id: "user-1",
+        username: "staff",
+        fullName: "Staff Member",
+        roleAssignments: [],
+        permissionGrants: [],
+      }),
+    };
+    const sessionService = {
+      requestTrustedDevice: vi.fn().mockResolvedValue({
+        deviceId: "device-pending",
+        deviceToken: "pending-device-token",
+        approved: false,
+      }),
+      createSession: vi.fn(),
+    };
+
+    const response = await request(toNodeListener(createTestApp(identityService, sessionService)))
+      .post("/api/v1/auth/login")
+      .set("user-agent", "Android Test Browser")
+      .send({ username: "staff", password: "correct-password" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.statusMessage).toBe("DEVICE_APPROVAL_REQUIRED");
+    expect(sessionService.createSession).not.toHaveBeenCalled();
+    expect(response.headers["set-cookie"]).toEqual(
+      expect.arrayContaining([expect.stringContaining("golf_note_device=")]),
+    );
   });
 });

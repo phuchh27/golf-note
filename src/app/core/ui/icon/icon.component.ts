@@ -31,7 +31,15 @@ import {
   lucideChevronDown,
   lucideClockFading,
   lucideClipboardList,
-  lucideArchive
+  lucideArchive,
+  lucidePackagePlus,
+  lucideImport,
+  lucideTriangleAlert,
+  lucideHistory,
+  lucideRefreshCw,
+  lucideHandCoins,
+  lucidePencil,
+  lucideSlidersHorizontal,
 } from "@ng-icons/lucide";
 
 import { IconName } from "./icon.types";
@@ -66,7 +74,15 @@ import { IconName } from "./icon.types";
       lucideChevronDown,
       lucideClockFading,
       lucideClipboardList,
-      lucideArchive
+      lucideArchive,
+      lucidePackagePlus,
+      lucideImport,
+      lucideTriangleAlert,
+      lucideHistory,
+      lucideRefreshCw,
+      lucideHandCoins,
+      lucidePencil,
+      lucideSlidersHorizontal,
     }),
   ],
 
@@ -228,5 +244,13 @@ const ICON_MAP: Record<IconName, string> = {
   "chevron-down": "lucideChevronDown",
   clock: "lucideClockFading",
   task:"lucideClipboardList",
-  archive: "lucideArchive"
+  archive: "lucideArchive",
+  "package-plus": "lucidePackagePlus",
+  import: "lucideImport",
+  damage: "lucideTriangleAlert",
+  history: "lucideHistory",
+  refresh: "lucideRefreshCw",
+  loan: "lucideHandCoins",
+  edit: "lucidePencil",
+  adjust: "lucideSlidersHorizontal",
 };

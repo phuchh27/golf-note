@@ -449,7 +449,15 @@ export class StockService {
   async getOpenLoans() {
     return prisma.stockLoan.findMany({
       where: { status: "BORROWED" },
-      include: { item: true, lot: true },
+      include: {
+        item: {
+          include: {
+            category: true,
+            stockLots: { orderBy: [{ expiresAt: "asc" }, { receivedAt: "asc" }] },
+          },
+        },
+        lot: true,
+      },
       orderBy: { borrowedAt: "desc" },
     });
   }
@@ -537,19 +545,109 @@ export class StockService {
     });
   }
 
-  async returnLoan(id: string, actorId: string, returnNote?: string) {
+  async returnLoan(
+    id: string,
+    actorId: string,
+    returnNote?: string,
+    targetLotId?: string,
+    newExpiresAt?: string,
+    newBatchCode?: string,
+  ) {
     return prisma.$transaction(async (tx) => {
-      const loan = await tx.stockLoan.findUnique({ where: { id } });
+      const loan = await tx.stockLoan.findUnique({
+        where: { id },
+        include: {
+          item: {
+            include: {
+              category: true,
+              stockLots: true,
+            },
+          },
+          lot: true,
+        },
+      });
       if (!loan) throw new Error("STOCK_LOAN_NOT_FOUND");
       if (loan.status !== "BORROWED")
         throw new Error("STOCK_LOAN_ALREADY_RETURNED");
+
+      const originalLotId = loan.lotId?.trim() || undefined;
+      let selectedLotId =
+        targetLotId?.trim() || originalLotId;
+      const category = loan.item?.category;
+      const beverageLots = loan.item?.stockLots ?? [];
+      const isBeverage = /BEVERAGE|DRINK|WATER|BEER|WINE|ALCOHOL|LIQUOR|SPIRIT|CHAMPAGNE|SAKE|VODKA|WHISK(?:Y|EY)|RUM|GIN/i.test(
+        `${category?.code ?? ""} ${category?.name ?? ""}`,
+      );
+
+      if (isBeverage && !selectedLotId && !newExpiresAt) {
+        throw new Error("RETURN_LOT_REQUIRED");
+      }
+
+      const quantity = Number(loan.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        throw new Error("LOAN_QUANTITY_INVALID");
+      }
+
+      if (newExpiresAt) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(newExpiresAt)) {
+          throw new Error("RETURN_EXPIRY_DATE_INVALID");
+        }
+        const expiresAt = new Date(`${newExpiresAt}T00:00:00.000Z`);
+        if (Number.isNaN(expiresAt.getTime())) {
+          throw new Error("RETURN_EXPIRY_DATE_INVALID");
+        }
+
+        const matchingLot = await tx.stockLot.findFirst({
+          where: {
+            itemId: loan.itemId,
+            expiresAt,
+            ...(newBatchCode?.trim()
+              ? { batchCode: newBatchCode.trim() }
+              : {}),
+          },
+          select: { id: true },
+        });
+
+        if (matchingLot) {
+          selectedLotId = matchingLot.id;
+          await tx.stockLot.update({
+            where: { id: matchingLot.id },
+            data: { quantity: { increment: quantity } },
+          });
+        } else {
+          const createdLot = await tx.stockLot.create({
+            data: {
+              itemId: loan.itemId,
+              quantity,
+              expiresAt,
+              batchCode: newBatchCode?.trim() || undefined,
+              receivedAt: new Date(),
+            },
+          });
+          selectedLotId = createdLot.id;
+        }
+      }
+
+      if (selectedLotId) {
+        if (!newExpiresAt && selectedLotId !== originalLotId) {
+          const targetLot = await tx.stockLot.findFirst({
+            where: { id: selectedLotId, itemId: loan.itemId },
+          });
+          if (!targetLot) throw new Error("RETURN_LOT_NOT_FOUND");
+        }
+        if (!newExpiresAt && selectedLotId !== originalLotId) {
+          await tx.stockLot.update({
+            where: { id: selectedLotId },
+            data: { quantity: { increment: quantity } },
+          });
+        }
+      }
 
       const balance = await tx.stockBalance.upsert({
         where: { itemId: loan.itemId },
         update: {},
         create: { itemId: loan.itemId, quantity: 0 },
       });
-      const quantity = Number(loan.quantity);
       const balanceBefore = Number(balance.quantity);
       const balanceAfter = balanceBefore;
       const updatedLoan = await tx.stockLoan.update({
@@ -558,13 +656,14 @@ export class StockService {
           status: "RETURNED",
           returnedAt: new Date(),
           returnNote: returnNote?.trim() || undefined,
+          lotId: selectedLotId,
         },
         include: { item: true, lot: true },
       });
       const movement = await tx.stockMovement.create({
         data: {
           itemId: loan.itemId,
-          lotId: loan.lotId,
+          lotId: selectedLotId,
           type: "LOAN_RETURN",
           quantity,
           balanceBefore,

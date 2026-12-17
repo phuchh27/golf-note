@@ -1,4 +1,4 @@
-import { createError, readBody, setCookie } from "h3";
+import { createError, getCookie, getHeader, readBody, setCookie } from "h3";
 
 import { IdentityService, SessionService } from "../../../modules/identity";
 
@@ -33,8 +33,31 @@ export function createLoginHandler(
       });
     }
 
+    const trustedDevice = await sessionService.requestTrustedDevice(
+      user.id,
+      getCookie(event, "golf_note_device"),
+      getHeader(event, "user-agent"),
+    );
+    setCookie(event, "golf_note_device", trustedDevice.deviceToken, {
+      httpOnly: true,
+      secure: process.env["NODE_ENV"] === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 365 * 24 * 60 * 60,
+    });
+    if (!trustedDevice.approved) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: "DEVICE_APPROVAL_REQUIRED",
+      });
+    }
+
     const rememberMe = body.rememberMe === true;
-    const session = await sessionService.createSession(user.id, rememberMe);
+    const session = await sessionService.createSession(
+      user.id,
+      rememberMe,
+      trustedDevice.deviceId,
+    );
 
     const authUser = user as any;
 

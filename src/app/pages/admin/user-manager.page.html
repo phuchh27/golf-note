@@ -1,0 +1,263 @@
+<main class="min-h-screen px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+  <div class="mx-auto max-w-6xl">
+    <header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-start gap-3">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--color-brand) text-white shadow-(--shadow-brand)">
+          <app-icon name="manager" [size]="22" />
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-(--color-brand)">Admin · Access control</p>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-(--color-text-primary) sm:text-3xl">User Manager</h1>
+          <p class="mt-1 max-w-2xl text-sm text-(--color-text-secondary)">
+            Quản lý tài khoản, phiên đăng nhập, vai trò và thiết bị được phép.
+          </p>
+        </div>
+      </div>
+      <a routerLink="/admin" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-black/10 bg-white/80 px-4 text-sm font-semibold text-(--color-text-secondary) hover:border-(--color-brand) hover:text-(--color-brand)">
+        Admin dashboard
+      </a>
+    </header>
+
+    <section class="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:grid-cols-3 sm:gap-4">
+      <article class="rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <p class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Người dùng</p>
+        <p class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ users().length }}</p>
+      </article>
+      <article class="rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <p class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Đang đăng nhập</p>
+        <p class="mt-2 text-2xl font-bold text-emerald-600">{{ activeSessionCount() }}</p>
+      </article>
+      <article class="col-span-2 rounded-2xl border border-amber-200/70 bg-amber-50/80 p-4 shadow-sm sm:col-span-1 sm:rounded-3xl sm:p-5">
+        <p class="text-xs font-semibold text-amber-800 sm:text-sm">Thiết bị chờ duyệt</p>
+        <p class="mt-2 text-2xl font-bold text-amber-700">{{ pendingDeviceCount() }}</p>
+      </article>
+    </section>
+
+    <details class="mb-5 overflow-hidden rounded-2xl border border-white/70 bg-white/85 shadow-sm backdrop-blur-xl sm:mb-6 sm:rounded-3xl">
+      <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <span class="flex min-w-0 items-center gap-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--color-brand)/10 text-(--color-brand)">
+            <app-icon name="plus" [size]="18" />
+          </span>
+          <span>
+            <span class="block text-sm font-bold text-(--color-text-primary)">Tạo người dùng</span>
+            <span class="block text-xs text-(--color-text-secondary)">Tài khoản mới sẽ cần thiết bị được admin duyệt</span>
+          </span>
+        </span>
+        <app-icon name="chevron-down" [size]="18" />
+      </summary>
+      <form [formGroup]="createForm" (ngSubmit)="createUser()" class="grid gap-4 border-t border-black/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+        <label class="text-xs font-semibold text-(--color-text-secondary)">
+          Username
+          <input class="gn-input mt-2" formControlName="username" autocomplete="off" placeholder="Tên đăng nhập" />
+        </label>
+        <label class="text-xs font-semibold text-(--color-text-secondary)">
+          Họ và tên
+          <input class="gn-input mt-2" formControlName="fullName" autocomplete="name" placeholder="Tên nhân viên" />
+        </label>
+        <label class="text-xs font-semibold text-(--color-text-secondary)">
+          Mật khẩu ban đầu
+          <input class="gn-input mt-2" formControlName="password" type="password" autocomplete="new-password" placeholder="Ít nhất 8 ký tự" />
+        </label>
+        <label class="text-xs font-semibold text-(--color-text-secondary)">
+          Vai trò ban đầu
+          <select class="gn-input mt-2" formControlName="role">
+            @for (role of roles(); track role.code) {
+              @if (role.code !== "SUPER_ADMIN" || canGrantSuperAdmin()) {
+                <option [value]="role.code">{{ role.name }}</option>
+              }
+            }
+          </select>
+        </label>
+        <button type="submit" [disabled]="createForm.invalid || busy()" class="gn-button-primary flex min-h-11 items-center justify-center gap-2 disabled:opacity-50 sm:col-span-2 lg:col-span-4">
+          <app-icon name="plus" [size]="17" />
+          Tạo tài khoản
+        </button>
+      </form>
+    </details>
+
+    <section class="overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-[0_20px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl sm:rounded-3xl">
+      <header class="flex flex-col gap-3 border-b border-black/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h2 class="text-lg font-bold text-(--color-text-primary)">Tài khoản và thiết bị</h2>
+          <p class="mt-1 text-xs text-(--color-text-secondary)">Phiên đang hoạt động được tính theo phiên chưa hết hạn.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(12rem,1fr)_auto]">
+          <input class="gn-input min-h-10" [ngModel]="search()" (ngModelChange)="search.set($event)" [ngModelOptions]="{standalone: true}" placeholder="Tìm tên hoặc username" aria-label="Tìm người dùng" />
+          <select class="gn-input min-h-10 sm:w-40" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" [ngModelOptions]="{standalone: true}" aria-label="Lọc trạng thái">
+            <option value="ALL">Mọi trạng thái</option>
+            <option value="ACTIVE">Đang hoạt động</option>
+            <option value="INACTIVE">Đã vô hiệu</option>
+            <option value="SUSPENDED">Đã khóa</option>
+          </select>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <div class="p-10 text-center text-sm text-(--color-text-secondary)">Đang tải người dùng...</div>
+      } @else if (visibleUsers().length === 0) {
+        <div class="p-10 text-center text-sm text-(--color-text-secondary)">Không tìm thấy người dùng phù hợp.</div>
+      } @else {
+        <div class="space-y-3 p-3 sm:space-y-4 sm:p-5">
+          @for (user of visibleUsers(); track user.id) {
+            <article class="rounded-2xl border border-black/5 bg-white/80 p-4 sm:rounded-3xl sm:p-5">
+              <div class="flex items-start gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sm font-bold text-(--color-brand)">
+                  {{ user.fullName.charAt(0) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="truncate text-sm font-bold text-(--color-text-primary)">{{ user.fullName }}</h3>
+                    <span class="rounded-full px-2.5 py-1 text-[10px] font-bold"
+                      [class.bg-emerald-50]="user.status === 'ACTIVE'"
+                      [class.text-emerald-700]="user.status === 'ACTIVE'"
+                      [class.bg-rose-50]="user.status !== 'ACTIVE'"
+                      [class.text-rose-700]="user.status !== 'ACTIVE'">
+                      {{ user.status === "ACTIVE" ? "Được phép" : user.status === "SUSPENDED" ? "Đã khóa" : "Vô hiệu" }}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 truncate text-xs text-(--color-text-secondary)">@{{ user.username }}</p>
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    @for (role of user.roles; track role.code) {
+                      <span class="rounded-lg bg-black/[0.045] px-2 py-1 text-[10px] font-semibold text-(--color-text-secondary)">{{ role.name }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="hidden shrink-0 text-right sm:block">
+                  <p class="text-xs font-bold" [class.text-emerald-600]="user.activeSessionCount > 0" [class.text-(--color-text-muted)]="user.activeSessionCount === 0">
+                    {{ user.activeSessionCount > 0 ? "Đang đăng nhập" : "Đã đăng xuất" }}
+                  </p>
+                  <p class="mt-1 text-[11px] text-(--color-text-secondary)">{{ user.activeSessionCount }} phiên</p>
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-2 gap-2 sm:hidden">
+                <div class="rounded-xl bg-black/[0.025] p-3">
+                  <p class="text-[10px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Phiên</p>
+                  <p class="mt-1 text-xs font-bold" [class.text-emerald-600]="user.activeSessionCount > 0">
+                    {{ user.activeSessionCount > 0 ? user.activeSessionCount + " đang hoạt động" : "Đã đăng xuất" }}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-black/[0.025] p-3">
+                  <p class="text-[10px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Đăng nhập gần nhất</p>
+                  <p class="mt-1 text-xs font-bold text-(--color-text-primary)">
+                    {{ user.lastLoginAt ? (user.lastLoginAt | date: "dd/MM HH:mm") : "Chưa có" }}
+                  </p>
+                </div>
+              </div>
+              <p class="mt-3 hidden text-xs text-(--color-text-secondary) sm:block">
+                Đăng nhập gần nhất: {{ user.lastLoginAt ? (user.lastLoginAt | date: "dd/MM/yyyy HH:mm") : "Chưa có" }}
+              </p>
+
+              <details class="mt-4 border-t border-black/5 pt-3">
+                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-(--color-brand)">
+                  <span>Cài đặt tài khoản · {{ user.trustedDevices.length }} thiết bị</span>
+                  <app-icon name="chevron-down" [size]="17" />
+                </summary>
+                <div class="mt-4 space-y-5">
+                  <section>
+                    <h4 class="text-xs font-bold uppercase tracking-wide text-(--color-text-secondary)">Trạng thái truy cập</h4>
+                    <label class="mt-2 block text-xs text-(--color-text-muted)">
+                      Tài khoản
+                      <select class="gn-input mt-1 min-h-10" [ngModel]="user.status" (ngModelChange)="changeStatus(user, $event)" [ngModelOptions]="{standalone: true}" [disabled]="busy() || user.id === actorId()">
+                        <option value="ACTIVE">Được phép đăng nhập</option>
+                        <option value="INACTIVE">Vô hiệu hóa</option>
+                        <option value="SUSPENDED">Khóa đăng nhập</option>
+                      </select>
+                    </label>
+                  </section>
+
+                  <section>
+                    <div class="flex items-center justify-between gap-3">
+                      <h4 class="text-xs font-bold uppercase tracking-wide text-(--color-text-secondary)">Vai trò</h4>
+                      @if (user.id !== actorId() && roleDraftChanged(user)) {
+                        <button type="button" class="min-h-9 rounded-lg bg-(--color-brand) px-3 text-xs font-bold text-white disabled:opacity-50" [disabled]="busy()" (click)="saveRoles(user)">Lưu vai trò</button>
+                      }
+                    </div>
+                    @if (user.id === actorId()) {
+                      <p class="mt-2 text-xs text-(--color-text-muted)">Không thể chỉnh vai trò của chính mình tại đây.</p>
+                    } @else {
+                      <div class="mt-2 flex flex-wrap gap-2">
+                        @for (role of roles(); track role.code) {
+                          @if (role.code !== "SUPER_ADMIN" || canGrantSuperAdmin()) {
+                            <label class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold"
+                              [class.border-(--color-brand)]="(roleDrafts()[user.id] ?? []).includes(role.code)"
+                              [class.bg-sky-50]="(roleDrafts()[user.id] ?? []).includes(role.code)"
+                              [class.border-black/10]="!(roleDrafts()[user.id] ?? []).includes(role.code)">
+                              <input type="checkbox" class="accent-(--color-brand)" [checked]="(roleDrafts()[user.id] ?? []).includes(role.code)" [disabled]="busy()" (change)="toggleRole(user.id, role.code)" />
+                              {{ role.name }}
+                            </label>
+                          }
+                        }
+                      </div>
+                    }
+                  </section>
+
+                  <section>
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wide text-(--color-text-secondary)">Đặt lại mật khẩu</h4>
+                        <p class="mt-1 text-[11px] text-(--color-text-muted)">Đổi mật khẩu sẽ đăng xuất toàn bộ phiên hiện có.</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <input class="gn-input min-h-10 min-w-0 flex-1 sm:w-56" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (8+ ký tự)" [ngModel]="passwordDrafts()[user.id] ?? ''" (ngModelChange)="setPassword(user.id, $event)" [ngModelOptions]="{standalone: true}" />
+                        <button type="button" class="min-h-10 shrink-0 rounded-xl border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-50" [disabled]="busy()" (click)="resetPassword(user)">Đổi mật khẩu</button>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wide text-(--color-text-secondary)">Thiết bị được phép</h4>
+                        <p class="mt-1 text-[11px] text-(--color-text-muted)">Thiết bị mới phải được duyệt trước khi đăng nhập.</p>
+                      </div>
+                      @if (user.activeSessionCount > 0) {
+                        <button type="button" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50" [disabled]="busy()" (click)="logoutUser(user)">
+                          <app-icon name="logout" [size]="15" /> Đăng xuất tất cả
+                        </button>
+                      }
+                    </div>
+                    @if (user.trustedDevices.length === 0) {
+                      <p class="mt-3 rounded-xl bg-black/[0.025] p-3 text-xs text-(--color-text-muted)">Chưa ghi nhận thiết bị nào.</p>
+                    } @else {
+                      <ul class="mt-3 space-y-2">
+                        @for (device of user.trustedDevices; track device.id) {
+                          <li class="flex flex-col gap-3 rounded-xl border border-black/5 bg-black/[0.02] p-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class="truncate text-xs font-bold text-(--color-text-primary)">{{ device.label }}</span>
+                                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                  [class.bg-amber-100]="device.status === 'PENDING'"
+                                  [class.text-amber-800]="device.status === 'PENDING'"
+                                  [class.bg-emerald-100]="device.status === 'APPROVED'"
+                                  [class.text-emerald-800]="device.status === 'APPROVED'"
+                                  [class.bg-rose-100]="device.status === 'REVOKED'"
+                                  [class.text-rose-800]="device.status === 'REVOKED'">
+                                  {{ device.status === "PENDING" ? "Chờ duyệt" : device.status === "APPROVED" ? "Được phép" : "Đã thu hồi" }}
+                                </span>
+                              </div>
+                              <p class="mt-1 text-[10px] text-(--color-text-muted)">Hoạt động: {{ device.lastSeenAt | date: "dd/MM/yyyy HH:mm" }}</p>
+                            </div>
+                            <div class="flex gap-2">
+                              @if (device.status !== "APPROVED") {
+                                <button type="button" class="min-h-9 flex-1 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50 sm:flex-none" [disabled]="busy()" (click)="updateDevice(user, device, 'approve')">Duyệt</button>
+                              }
+                              @if (device.status !== "REVOKED") {
+                                <button type="button" class="min-h-9 flex-1 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50 sm:flex-none" [disabled]="busy()" (click)="updateDevice(user, device, 'revoke')">Thu hồi</button>
+                              }
+                            </div>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </section>
+                </div>
+              </details>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</main>

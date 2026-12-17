@@ -1,12 +1,13 @@
 import { CommonModule } from "@angular/common";
 import { HttpClient } from "@angular/common/http";
-import { Component, OnInit, inject, signal } from "@angular/core";
+import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
 
 import { IconComponent } from "../../core/ui/icon/icon.component";
 import { ToastService } from "../../core/ui/toast.service";
 import { LanguageService } from "../../core/i18n/language.service";
+import { AuthService } from "../../core/auth/auth.service";
 
 interface SaleLine {
   id: string;
@@ -18,6 +19,7 @@ interface SaleLine {
 
 interface SaleRecord {
   id: string;
+  status?: "COMPLETED" | "CANCELLED";
   customerType: "ROOM" | "EXTERNAL";
   roomNumber?: string | null;
   customerName?: string | null;
@@ -36,6 +38,12 @@ interface SaleResponse {
   statusMessage?: string;
 }
 
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  statusMessage?: string;
+}
+
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent],
@@ -45,6 +53,14 @@ export default class SalesHistoryPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   readonly languageService = inject(LanguageService);
+  private readonly authService = inject(AuthService);
+  readonly canReturnSales = computed(() => {
+    const roles = this.authService
+      .currentUser()
+      ?.roles?.map((role) => role.toUpperCase());
+    return roles?.includes("ADMIN") || roles?.includes("SUPER_ADMIN") || false;
+  });
+  readonly isReturning = signal("");
 
   readonly sales = signal<SaleRecord[]>([]);
   readonly totalSales = signal(0);
@@ -92,6 +108,35 @@ export default class SalesHistoryPage implements OnInit {
     this.customerType.set("");
     this.roomNumber.set("");
     void this.loadSales();
+  }
+
+  async returnSale(sale: SaleRecord): Promise<void> {
+    if (!this.canReturnSales()) return;
+    if (
+      !window.confirm(
+        "Hoàn lượt bán này sẽ trả toàn bộ vật phẩm về kho và xoá lượt bán khỏi lịch sử. Tiếp tục?",
+      )
+    ) {
+      return;
+    }
+
+    this.isReturning.set(sale.id);
+    try {
+      await firstValueFrom(
+        this.http.delete<ApiResponse<unknown>>(
+          `/api/v1/sales/${sale.id}`,
+          { withCredentials: true },
+        ),
+      );
+      this.toast.success("Đã hoàn lượt bán và trả hàng về kho.");
+      await this.loadSales();
+    } catch (error: any) {
+      this.toast.error(
+        error?.error?.statusMessage ?? "Không thể hoàn lượt bán.",
+      );
+    } finally {
+      this.isReturning.set("");
+    }
   }
 
   customerLabel(sale: SaleRecord): string {

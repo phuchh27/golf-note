@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from "@angular/common";
+import { HttpErrorResponse } from "@angular/common/http";
 import { Component, inject, PLATFORM_ID, signal } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
@@ -78,8 +79,19 @@ export default class LoginPage {
     } catch (error) {
       console.error("Login failed:", error);
 
-      this.errorMessage.set("Tên đăng nhập hoặc mật khẩu không chính xác.");
-      this.toastService.error("Đăng nhập thất bại. Vui lòng kiểm tra lại.");
+      const message =
+        error instanceof HttpErrorResponse &&
+        (error.status === 0 || error.status >= 500)
+          ? "Không thể kết nối máy chủ. Vui lòng thử lại sau."
+          : error instanceof HttpErrorResponse &&
+              error.status === 403 &&
+              error.error?.statusMessage === "DEVICE_APPROVAL_REQUIRED"
+            ? "Thiết bị mới đang chờ admin duyệt. Hãy thử đăng nhập lại sau khi được duyệt."
+          : error instanceof HttpErrorResponse && error.status === 401
+            ? "Tên đăng nhập hoặc mật khẩu không chính xác."
+            : "Đăng nhập không thành công. Vui lòng thử lại.";
+      this.errorMessage.set(message);
+      this.toastService.error(message);
     } finally {
       this.isLoading.set(false);
     }

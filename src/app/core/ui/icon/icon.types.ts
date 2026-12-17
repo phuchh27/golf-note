@@ -20,4 +20,12 @@ export type IconName =
   | "chevron-down"
   | "clock"
   | "task"
-  | "archive";
+  | "archive"
+  | "package-plus"
+  | "import"
+  | "damage"
+  | "history"
+  | "refresh"
+  | "loan"
+  | "edit"
+  | "adjust";

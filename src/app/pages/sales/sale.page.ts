@@ -13,6 +13,10 @@ interface SaleItemOption {
   sku: string;
   name: string;
   unit: string;
+  category: {
+    code: string;
+    name: string;
+  };
   sellingPrice: number | string;
   stockBalance?: { quantity: number | string } | null;
   stockLoans?: Array<{ lotId?: string | null; quantity: number | string }>;
@@ -71,7 +75,14 @@ export default class SalePage implements OnInit {
           { withCredentials: true },
         ),
       );
-      this.items.set(response.data.items);
+      this.items.set(
+        response.data.items.filter(
+          (item) =>
+            !/EQUIPMENT/i.test(
+              `${item.category?.code ?? ""} ${item.category?.name ?? ""}`,
+            ),
+        ),
+      );
     } catch {
       this.toast.error("Không thể tải danh sách vật phẩm.");
     } finally {
