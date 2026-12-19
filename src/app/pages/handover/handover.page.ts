@@ -1,9 +1,10 @@
 import { CommonModule } from "@angular/common";
 import { HttpClient } from "@angular/common/http";
-import { Component, OnInit, inject, signal } from "@angular/core";
+import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
 
+import { AuthService } from "../../core/auth/auth.service";
 import { LanguageService } from "../../core/i18n/language.service";
 import { IconComponent } from "../../core/ui/icon/icon.component";
 import { ToastService } from "../../core/ui/toast.service";
@@ -54,7 +55,11 @@ interface HandoverForm {
 export default class HandoverPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
+  private readonly authService = inject(AuthService);
   readonly languageService = inject(LanguageService);
+  readonly isAdmin = computed(() =>
+    this.authService.hasAnyRole(["ADMIN", "SUPER_ADMIN"]),
+  );
 
   readonly tasks = signal<HandoverTask[]>([]);
   readonly statusFilter = signal("");
@@ -164,6 +169,39 @@ export default class HandoverPage implements OnInit {
         error?.error?.statusMessage ?? "Không thể cập nhật công việc.",
       );
       await this.loadTasks();
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  async deleteTask(task: HandoverTask): Promise<void> {
+    if (
+      !this.isAdmin() ||
+      !window.confirm(
+        this.languageService.dictionary().handover.deleteTaskConfirm,
+      )
+    ) {
+      return;
+    }
+
+    this.isSaving.set(true);
+    try {
+      await firstValueFrom(
+        this.http.delete(`/api/v1/handover/${encodeURIComponent(task.id)}`, {
+          withCredentials: true,
+        }),
+      );
+      this.tasks.update((tasks) => tasks.filter((entry) => entry.id !== task.id));
+      this.noteDrafts.update((drafts) => {
+        const remainingDrafts = { ...drafts };
+        delete remainingDrafts[task.id];
+        return remainingDrafts;
+      });
+      this.toast.success(this.languageService.dictionary().handover.taskDeleted);
+    } catch (error: any) {
+      this.toast.error(
+        error?.error?.statusMessage ?? "Không thể xóa công việc bàn giao.",
+      );
     } finally {
       this.isSaving.set(false);
     }

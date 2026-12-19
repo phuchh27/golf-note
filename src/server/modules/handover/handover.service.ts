@@ -166,6 +166,12 @@ export class HandoverService {
     return updated ? (await this.attachUserNames([updated]))[0] : null;
   }
 
+  async deleteTask(id: string) {
+    const result = await prisma.handoverTask.deleteMany({ where: { id } });
+    if (result.count === 0) throw new Error("HANDOVER_TASK_NOT_FOUND");
+    return { deletedCount: result.count };
+  }
+
   private async resolveAssignee(
     username?: string,
   ): Promise<string | undefined> {

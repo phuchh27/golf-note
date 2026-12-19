@@ -17,6 +17,8 @@ import {
   lucideUserRound,
   lucidePlus,
   lucideCalendarDays,
+  lucideTrash2,
+  lucideX,
   lucideReceiptText,
   lucideShoppingCart,
   lucideEllipsis,
@@ -60,6 +62,8 @@ import { IconName } from "./icon.types";
       lucideUserRound,
       lucidePlus,
       lucideCalendarDays,
+      lucideTrash2,
+      lucideX,
       lucideReceiptText,
       lucideShoppingCart,
       lucideEllipsis,
@@ -228,6 +232,8 @@ const ICON_MAP: Record<IconName, string> = {
   plus: "lucideZap",
 
   booking: "lucideCalendarDays",
+  trash: "lucideTrash2",
+  close: "lucideX",
 
   bill: "lucideReceiptText",
 

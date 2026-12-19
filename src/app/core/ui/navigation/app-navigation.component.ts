@@ -45,7 +45,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
             flex-col items-center justify-center
             gap-0.5
             rounded-2xl
-            text-(--color-text-secondary)
+            text-slate-950
             transition-all duration-200
             active:scale-95
           "
@@ -72,7 +72,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
           flex-col items-center justify-center
           gap-0.5
           rounded-2xl
-          text-(--color-text-secondary)
+          text-slate-950
           transition-all duration-200
           active:scale-95
         "
@@ -106,10 +106,6 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
           shrink-0
           items-center justify-center
           rounded-full
-          bg-white/90
-          text-green-500
-          shadow-[0_8px_25px_rgba(34,197,94,0.16)]
-          ring-1 ring-black/5
           transition-all duration-300
           active:scale-90
         "
@@ -118,7 +114,8 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
         [attr.aria-expanded]="isQuickActionsOpen()"
         (click)="toggleQuickActions()"
       >
-        <span class="electric-ring"></span>
+        <span class="electric-ring" aria-hidden="true"></span>
+        <span class="liquid-sheen" aria-hidden="true"></span>
 
         <span class="quick-action-icon">
           <app-icon name="plus" [size]="24" />
@@ -184,7 +181,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
                 justify-center
                 gap-2
                 rounded-2xl
-                text-[var(--color-text-secondary)]
+                text-slate-950
                 transition-all duration-200
                 active:scale-95
               "
@@ -363,10 +360,6 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
             flex h-12 w-12
             items-center justify-center
             rounded-2xl
-            bg-white
-            text-green-500
-            shadow-[0_8px_20px_rgba(34,197,94,0.14)]
-            ring-1 ring-black/5
             transition-all duration-300
             hover:-translate-x-1
             hover:shadow-xl
@@ -377,7 +370,8 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
           [attr.aria-expanded]="isQuickActionsOpen()"
           (click)="toggleQuickActions()"
         >
-          <span class="electric-ring"></span>
+          <span class="electric-ring" aria-hidden="true"></span>
+          <span class="liquid-sheen" aria-hidden="true"></span>
 
           <span class="quick-action-icon">
             <app-icon name="plus" [size]="24" />
@@ -437,11 +431,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
     .mobile-glass-nav {
       position: fixed;
       border: 1px solid rgba(255, 255, 255, 0.72);
-      background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.58),
-        rgba(245, 249, 253, 0.34)
-      );
+      background: rgba(255, 255, 255, 0.56);
       -webkit-backdrop-filter: blur(30px) saturate(190%);
       backdrop-filter: blur(30px) saturate(190%);
       box-shadow:
@@ -449,6 +439,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
         0 3px 10px rgba(15, 23, 42, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.9),
         inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+      color: #111827;
     }
 
     .mobile-glass-nav::before {
@@ -475,39 +466,98 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
     :host a,
     :host button {
       -webkit-tap-highlight-color: transparent;
+      transition:
+        color 280ms ease,
+        background-color 280ms ease,
+        transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    :host a app-icon,
+    :host button app-icon {
+      transform-origin: center;
     }
 
     /* ========================================================= */
     /* ACTIVE NAVIGATION                                         */
     /* ========================================================= */
 
-    :host a.is-active,
-    :host button.is-active {
-      color: var(--color-text-primary);
-      background: rgba(0, 0, 0, 0.045);
+    .mobile-glass-nav > a:not(.is-active),
+    .mobile-glass-nav > button:not(.is-active):not(.quick-action-button),
+    :host aside > nav > a:not(.is-active) {
+      color: #64748b;
     }
 
-    :host a.is-active app-icon,
-    :host button.is-active app-icon {
-      color: var(--color-text-primary);
+    .mobile-glass-nav > a:not(.is-active) app-icon,
+    .mobile-glass-nav > button:not(.is-active):not(.quick-action-button) app-icon,
+    :host aside > nav > a:not(.is-active) app-icon {
+      color: #64748b;
+    }
+
+    .mobile-glass-nav > a.is-active,
+    .mobile-glass-nav > button.is-active:not(.quick-action-button),
+    :host aside > nav > a.is-active {
+      color: #003b70;
+      background: rgba(14, 122, 198, 0.09);
+    }
+
+    .mobile-glass-nav > a.is-active app-icon,
+    .mobile-glass-nav > button.is-active:not(.quick-action-button) app-icon,
+    :host aside > nav > a.is-active app-icon {
+      color: #003b70;
+      animation: nav-tab-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     /* ========================================================= */
     /* QUICK ACTION                                             */
     /* ========================================================= */
 
+    .quick-action-button app-icon {
+      color: #ffffff;
+    }
+
     .quick-action-button {
       position: relative;
       overflow: visible;
       isolation: isolate;
 
-      color: #22c55e;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      background: linear-gradient(140deg, #5cd6e8 0%, #0e7ac6 48%, #003b70 100%);
+      color: #ffffff;
+      box-shadow:
+        0 8px 26px rgba(0, 59, 112, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
 
       transition:
-        color 300ms ease,
-        background-color 300ms ease,
         box-shadow 300ms ease,
-        transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        filter 300ms ease;
+    }
+
+    .liquid-sheen {
+      position: absolute;
+      inset: 1px;
+      z-index: 2;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 26% 16%, rgba(255, 255, 255, 0.78), transparent 30%),
+        linear-gradient(130deg, transparent 38%, rgba(255, 255, 255, 0.15) 52%, transparent 68%);
+    }
+
+    .liquid-sheen::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      left: -45%;
+      width: 150%;
+      height: 150%;
+      border-radius: 45%;
+      background:
+        radial-gradient(ellipse at 35% 35%, rgba(103, 232, 249, 0.72), transparent 44%),
+        radial-gradient(ellipse at 68% 68%, rgba(14, 122, 198, 0.7), transparent 48%);
+      filter: blur(2px);
+      animation: liquid-flow 4.8s ease-in-out infinite alternate;
     }
 
     /*
@@ -516,35 +566,50 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
 
     .quick-action-icon {
       position: relative;
-      z-index: 3;
+      z-index: 4;
 
       display: flex;
       align-items: center;
       justify-content: center;
 
       transition:
-        transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        color 300ms ease;
+        transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     /*
      * OPEN STATE
      *
      * Khi mở:
-     * Green -> Brand blue
-     * + -> x
+     * The liquid glow pulses when the quick-action list opens.
      */
 
     .quick-action-button.is-open {
-      color: var(--color-brand);
+      color: #ffffff;
 
       box-shadow:
-        0 0 0 1px rgba(0, 59, 112, 0.06),
-        0 8px 25px rgba(0, 59, 112, 0.18);
+        0 0 0 2px rgba(92, 214, 232, 0.28),
+        0 10px 34px rgba(0, 59, 112, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transform: scale(1.06);
+    }
+
+    .quick-action-button.is-open::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      z-index: 0;
+      border: 2px solid rgba(92, 214, 232, 0.66);
+      border-radius: inherit;
+      pointer-events: none;
+      animation: liquid-ripple 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 2;
+    }
+
+    .quick-action-button.is-open .liquid-sheen::before {
+      animation-duration: 1.4s;
     }
 
     .quick-action-button.is-open .quick-action-icon {
-      transform: rotate(45deg);
+      transform: rotate(45deg) scale(0.92);
     }
 
     /*
@@ -567,7 +632,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
     }
 
     /*
-     * Green electric effect
+     * App-brand liquid ring
      * khi chưa mở
      */
 
@@ -576,21 +641,21 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
         from 0deg,
         transparent 0deg,
         transparent 260deg,
-        rgba(34, 197, 94, 0.15) 285deg,
-        rgba(34, 197, 94, 0.95) 315deg,
+        rgba(92, 214, 232, 0.2) 275deg,
+        rgba(92, 214, 232, 0.95) 315deg,
         transparent 345deg,
         transparent 360deg
       );
 
-      opacity: 1;
+      opacity: 0.82;
 
-      animation: electric-spin 2.8s linear infinite;
+      animation: electric-spin 5s linear infinite;
     }
 
     /*
      * Khi active/open
      *
-     * Electric chuyển sang màu brand
+     * Strengthen the ring when actions are active.
      */
 
     .quick-action-button.is-open .electric-ring {
@@ -598,15 +663,15 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
         from 0deg,
         transparent 0deg,
         transparent 245deg,
-        rgba(0, 59, 112, 0.15) 275deg,
-        rgba(0, 59, 112, 0.95) 315deg,
+        rgba(92, 214, 232, 0.36) 265deg,
+        rgba(255, 255, 255, 0.95) 315deg,
         transparent 350deg,
         transparent 360deg
       );
 
       opacity: 1;
 
-      animation: electric-spin 1.6s linear infinite;
+      animation: electric-spin 1.1s linear infinite;
     }
 
     /*
@@ -621,7 +686,7 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
 
       border-radius: inherit;
 
-      background: white;
+      background: linear-gradient(140deg, #5cd6e8 0%, #0e7ac6 48%, #003b70 100%);
     }
 
     /*
@@ -629,11 +694,11 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
      */
 
     .quick-action-button:not(.is-open) {
-      filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.15));
+      filter: drop-shadow(0 0 9px rgba(14, 122, 198, 0.28));
     }
 
     .quick-action-button.is-open {
-      filter: drop-shadow(0 0 7px rgba(0, 59, 112, 0.18));
+      filter: drop-shadow(0 0 14px rgba(92, 214, 232, 0.48));
     }
 
     /*
@@ -641,19 +706,15 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
      */
 
     .quick-action-button:hover {
-      color: #16a34a;
-
       box-shadow:
-        0 0 0 1px rgba(34, 197, 94, 0.08),
-        0 10px 30px rgba(34, 197, 94, 0.2);
+        0 0 0 2px rgba(92, 214, 232, 0.22),
+        0 12px 32px rgba(0, 59, 112, 0.34);
     }
 
     .quick-action-button.is-open:hover {
-      color: var(--color-brand);
-
       box-shadow:
-        0 0 0 1px rgba(0, 59, 112, 0.08),
-        0 10px 30px rgba(0, 59, 112, 0.2);
+        0 0 0 2px rgba(92, 214, 232, 0.3),
+        0 12px 34px rgba(0, 59, 112, 0.38);
     }
 
     /* ========================================================= */
@@ -674,6 +735,44 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
 
     .animate-slide-up {
       animation: slideUp 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes nav-tab-enter {
+      0% {
+        opacity: 0.72;
+        transform: translateY(2px) scale(0.88);
+      }
+
+      68% {
+        transform: translateY(-1px) scale(1.1);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes liquid-flow {
+      from {
+        transform: translate3d(-4%, 4%, 0) rotate(-8deg) scale(0.92);
+      }
+
+      to {
+        transform: translate3d(12%, -8%, 0) rotate(18deg) scale(1.12);
+      }
+    }
+
+    @keyframes liquid-ripple {
+      from {
+        opacity: 0.85;
+        transform: scale(0.94);
+      }
+
+      to {
+        opacity: 0;
+        transform: scale(1.38);
+      }
     }
 
     /* ========================================================= */
@@ -707,7 +806,12 @@ import { NAVIGATION_ITEMS } from "./navigation.config";
 
     @media (prefers-reduced-motion: reduce) {
       .animate-slide-up,
-      .electric-ring {
+      .electric-ring,
+      .liquid-sheen::before,
+      .quick-action-button.is-open::after,
+      .mobile-glass-nav > a.is-active app-icon,
+      .mobile-glass-nav > button.is-active:not(.quick-action-button) app-icon,
+      :host aside > nav > a.is-active app-icon {
         animation: none !important;
       }
 
@@ -735,6 +839,11 @@ export class AppNavigationComponent {
 
   readonly quickActions = [
     {
+      key: "newBooking",
+      icon: "booking",
+      route: "/booking",
+    },
+    {
       key: "newSale",
       icon: "quick-sale",
       route: "/sales/new",
@@ -753,11 +862,6 @@ export class AppNavigationComponent {
       key: "newReport",
       icon: "report",
       route: "/reports/new",
-    },
-    {
-      key: "newBooking",
-      icon: "booking",
-      route: "/booking/new",
     },
   ] as const;
 

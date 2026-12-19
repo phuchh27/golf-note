@@ -8,6 +8,8 @@ export type IconName =
   | "manager"
   | "plus"
   | "booking"
+  | "trash"
+  | "close"
   | "bill"
   | "quick-sale"
   | "more"

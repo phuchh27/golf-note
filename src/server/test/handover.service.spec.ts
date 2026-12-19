@@ -8,6 +8,7 @@ const { prismaMock } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      deleteMany: vi.fn(),
     },
     handoverTaskUpdate: { create: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
@@ -114,5 +115,20 @@ describe("HandoverService", () => {
       },
     });
     expect(result?.status).toBe("DONE");
+  });
+
+  it("deletes a task and reports when it no longer exists", async () => {
+    prismaMock.handoverTask.deleteMany.mockResolvedValue({ count: 1 });
+    await expect(new HandoverService().deleteTask("task-1")).resolves.toEqual({
+      deletedCount: 1,
+    });
+    expect(prismaMock.handoverTask.deleteMany).toHaveBeenCalledWith({
+      where: { id: "task-1" },
+    });
+
+    prismaMock.handoverTask.deleteMany.mockResolvedValue({ count: 0 });
+    await expect(new HandoverService().deleteTask("missing")).rejects.toThrow(
+      "HANDOVER_TASK_NOT_FOUND",
+    );
   });
 });

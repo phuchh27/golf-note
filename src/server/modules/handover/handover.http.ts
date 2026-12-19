@@ -13,6 +13,19 @@ export async function requireHandoverUser(event: H3Event) {
   return user;
 }
 
+export async function requireHandoverAdmin(event: H3Event) {
+  const user = await requireHandoverUser(event);
+  const isAdmin = user.roleAssignments.some(
+    (assignment) =>
+      assignment.isActive &&
+      ["ADMIN", "SUPER_ADMIN"].includes(assignment.role.code.toUpperCase()),
+  );
+  if (!isAdmin) {
+    throw createError({ statusCode: 403, statusMessage: "Forbidden" });
+  }
+  return user;
+}
+
 export function handoverHttpError(error: unknown) {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
     return error;
