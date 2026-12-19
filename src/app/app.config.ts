@@ -30,6 +30,24 @@ export const appRoutes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: "admin/bookings",
+    loadComponent: () =>
+      import("./pages/admin/bookings.page").then((m) => m.default),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
+    path: "booking",
+    loadComponent: () =>
+      import("./pages/booking/booking.page").then((m) => m.default),
+    canActivate: [authGuard],
+  },
+  {
+    path: "quick-bill",
+    loadComponent: () =>
+      import("./pages/quick-bill/quick-bill.page").then((m) => m.default),
+    canActivate: [authGuard],
+  },
+  {
     path: "admin",
     loadComponent: () =>
       import("./pages/admin/admin-page.component").then((m) => m.default),

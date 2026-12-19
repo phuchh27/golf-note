@@ -33,12 +33,36 @@ Analog normally detects Vercel automatically. If the build does not produce `.ve
 
 In **Project Settings → Environment Variables**, add:
 
-| Variable       | Required                            | Environments                                  | Purpose                                                                                        |
-| -------------- | ----------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | Yes                                 | Every environment that builds or runs the app | PostgreSQL URL used when Analog loads server/API modules during build and by Prisma at runtime |
-| `BUILD_PRESET` | Only if preset auto-detection fails | Environments where the build runs             | Set to `vercel` as a preset-detection fallback                                                 |
+| Variable            | Required                                  | Environments                                  | Purpose                                                                                         |
+| ------------------- | ----------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`      | Yes                                       | Every environment that builds or runs the app | PostgreSQL URL used when Analog loads server/API modules during build and by Prisma at runtime  |
+| `VAPID_PUBLIC_KEY`   | For push notifications                    | Every environment where push should work     | Public Web Push key returned to subscribed browsers                                              |
+| `VAPID_PRIVATE_KEY` | For push notifications                    | Every environment where push should work     | Private Web Push key used by the server to send notifications; keep it secret                    |
+| `VAPID_SUBJECT`     | For push notifications                    | Every environment where push should work     | Contact URI, for example `mailto:admin@example.com`                                              |
+| `CRON_SECRET`       | For booking reminders                     | Production (and Preview if testing reminders) | Secret bearer token used to authenticate Vercel Cron requests                                     |
+| `BUILD_PRESET`      | Only if preset auto-detection fails       | Environments where the build runs             | Set to `vercel` as a preset-detection fallback                                                  |
 
 Use a separate database/branch for Preview where possible. The Vercel build needs this value too; a missing value causes server module loading to fail. Do not use a Vite-prefixed variable for database credentials, and never commit real environment values. `.env.example` contains placeholders only.
+
+### Enable push notifications
+
+The app displays “Push notifications are not configured on the server yet” unless all three `VAPID_*` variables are available to the server. If you already have the public and private keys, you do not need to generate another pair:
+
+1. Open the Vercel dashboard and select the Golf Note project.
+2. Go to **Settings → Environment Variables**, then choose **Add New**.
+3. Add `VAPID_PUBLIC_KEY` as the **Key** and paste your public key as the **Value**.
+4. Add `VAPID_PRIVATE_KEY` and paste your private key as the **Value**. Keep this key secret; do not put it in frontend code, a `VITE_*` variable, source control, or chat.
+5. Add `VAPID_SUBJECT` and set its value to a contact URI, for example `mailto:your-admin-email@example.com`. This is a contact address, not another key.
+6. For each variable, select the environment(s) where notifications should work. Select **Production** for the live app. Also select **Preview** if you test notifications on Vercel preview deployments. The variable names and values must match exactly; paste keys without surrounding quotes or extra spaces.
+7. Save the variables. Open **Deployments**, find the live deployment, open its **⋯** menu, and choose **Redeploy**. Alternatively, push a new commit to trigger a fresh deployment. An already-running deployment does not receive newly added variables.
+8. After deployment completes, sign in to the app in the same browser and open `https://<your-domain>/api/v1/notifications/push/public-key`. It should return JSON with `"enabled":true`. If it returns `false`, check that all three variables were saved for the environment serving that domain and redeploy again.
+9. Return to the app and enable notifications. On iPhone, first use **Share → Add to Home Screen**, then open the installed app and enable notifications there.
+
+Keep using the same public/private key pair after devices subscribe; replacing the keys can invalidate existing subscriptions. Push requires HTTPS.
+
+### Booking reminders
+
+The Vercel Cron job in `vercel.json` calls `/api/cron/bookings-reminders` every minute. Set a high-entropy `CRON_SECRET` in each Vercel environment where reminders should run. The job sends a push notification to the booking creator when the configured reminder window is reached; push delivery also requires the `VAPID_*` variables above and a subscribed device.
 
 ## 4. Create the initial administrator
 
@@ -56,6 +80,7 @@ Optionally set `INITIAL_ADMIN_FULL_NAME`. The seed uses upserts and is safe to r
 Deploy first to Preview, verify login and the main application flows, then promote/deploy to Production. After deployment, check:
 
 - `https://<deployment-domain>/api/v1/health/database` returns `{"status":"ok","database":"connected"}`.
+- While signed in, `https://<deployment-domain>/api/v1/notifications/push/public-key` returns `"enabled":true`.
 - Login sets the session cookie and protected pages load over HTTPS.
 - Vercel function logs contain no database connection or native `argon2` loading errors.
 

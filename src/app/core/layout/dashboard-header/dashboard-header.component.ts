@@ -7,16 +7,12 @@ import {
 import { Router } from "@angular/router";
 
 import { AuthService } from "../../auth/auth.service";
-import { IconComponent } from "../../ui/icon/icon.component";
 import { UserMenuComponent } from "../user-menu/user-menu.component";
 
 @Component({
   selector: "app-dashboard-header",
   standalone: true,
-  imports: [
-    IconComponent,
-    UserMenuComponent,
-  ],
+  imports: [UserMenuComponent],
   templateUrl: "./dashboard-header.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,6 +40,6 @@ export class DashboardHeaderComponent {
     if (url.startsWith("/report")) return "Reports";
     if (url.startsWith("/admin")) return "Admin";
 
-    return "Dashboard";
+    return this.currentUser()?.fullName || "Dashboard";
   });
 }

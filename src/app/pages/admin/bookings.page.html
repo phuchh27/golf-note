@@ -1,0 +1,170 @@
+<main class="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 pb-32 lg:px-8">
+  <header class="mb-6 flex items-center gap-4 rounded-[2rem] border border-white/80 bg-white/70 p-5 shadow-[0_12px_36px_rgba(15,23,42,0.05)] backdrop-blur-xl sm:mb-8 sm:p-7">
+    <span class="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-(--color-brand) sm:flex">
+      <app-icon name="booking" [size]="27" />
+    </span>
+    <div class="min-w-0">
+      <p class="text-xs font-bold uppercase tracking-[0.25em] text-(--color-brand)">Admin dashboard</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-(--color-text-primary) sm:text-4xl">Quản lý booking</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-6 text-(--color-text-secondary)">Theo dõi lịch khách, số lượng và hình thức thanh toán theo ngày. Chạm vào booking để xem chi tiết.</p>
+    </div>
+  </header>
+
+  <section class="mb-6">
+    <p class="mb-3 px-1 text-xs font-bold uppercase tracking-[0.2em] text-(--color-text-muted)">Tổng quan booking</p>
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button type="button" class="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full bg-sky-950 text-white shadow-[0_12px_30px_rgba(3,54,104,0.25)] ring-2 ring-white transition hover:scale-[1.03] active:scale-95 sm:h-[76px] sm:w-[76px]" aria-label="Hiện tất cả booking" title="Tổng số booking" [attr.aria-pressed]="!hasActiveFilter()" (click)="showAllBookings()">
+        <app-icon name="booking" [size]="22" />
+        <span class="text-[11px] font-black leading-3 sm:text-xs">{{ totalBookings() }}</span>
+      </button>
+      <div class="flex min-h-[60px] min-w-0 flex-1 items-center justify-around gap-0 rounded-full border border-white/80 bg-white/75 px-1 shadow-[0_10px_28px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:min-h-[76px] sm:px-3">
+        <button type="button" class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-600 shadow-inner transition hover:scale-105 active:scale-95 sm:h-12 sm:w-12" aria-label="Số ngày có booking" [title]="bookingDayCount() + ' ngày có booking'" (click)="showAllBookings()">
+          <app-icon name="history" [size]="20" />
+          <span class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-[9px] font-black leading-4 text-slate-700 shadow">{{ bookingDayCount() }}</span>
+        </button>
+        <button type="button" class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-md transition hover:scale-105 active:scale-95 sm:h-12 sm:w-12" aria-label="Tổng số khách" [title]="totalGuests() + ' khách'" (click)="showAllBookings()">
+          <app-icon name="user" [size]="20" />
+          <span class="absolute -right-1 -top-1 min-w-4 rounded-full bg-sky-100 px-1 text-[9px] font-black leading-4 text-sky-800 shadow">{{ totalGuests() }}</span>
+        </button>
+        <button type="button" class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-sm transition hover:scale-105 active:scale-95 sm:h-12 sm:w-12" [class.ring-2]="upcomingOnly()" [class.ring-amber-300]="upcomingOnly()" aria-label="Lọc booking sắp tới" [title]="upcomingBookingCount() + ' booking sắp tới'" [attr.aria-pressed]="upcomingOnly()" (click)="showUpcomingBookings()">
+          <app-icon name="clock" [size]="20" />
+          <span class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-[9px] font-black leading-4 text-amber-700 shadow">{{ upcomingBookingCount() }}</span>
+        </button>
+        <button type="button" class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-700 shadow-sm transition hover:scale-105 active:scale-95 sm:h-12 sm:w-12" [class.ring-2]="paymentFilter() === 'ROOM'" [class.ring-sky-300]="paymentFilter() === 'ROOM'" aria-label="Lọc booking thanh toán ghi phòng" [title]="roomPaymentCount() + ' booking ghi phòng'" [attr.aria-pressed]="paymentFilter() === 'ROOM'" (click)="showPaymentBookings('ROOM')">
+          <app-icon name="bill" [size]="20" />
+          <span class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-[9px] font-black leading-4 text-sky-800 shadow">{{ roomPaymentCount() }}</span>
+        </button>
+        <button type="button" class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm transition hover:scale-105 active:scale-95 sm:h-12 sm:w-12" [class.ring-2]="paymentFilter() === 'CASH'" [class.ring-emerald-300]="paymentFilter() === 'CASH'" aria-label="Lọc booking thanh toán tiền mặt" [title]="cashPaymentCount() + ' booking tiền mặt'" [attr.aria-pressed]="paymentFilter() === 'CASH'" (click)="showPaymentBookings('CASH')">
+          <app-icon name="loan" [size]="20" />
+          <span class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-[9px] font-black leading-4 text-emerald-800 shadow">{{ cashPaymentCount() }}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="booking-reminder-settings" class="mb-6 scroll-mt-24 rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_16px_44px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:p-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-start gap-3">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+          <app-icon name="notification" [size]="21" />
+        </span>
+        <div>
+          <h2 class="text-lg font-bold text-(--color-text-primary)">Nhắc khách sắp đến</h2>
+          <p class="mt-1 max-w-xl text-sm leading-5 text-(--color-text-secondary)">Gửi thông báo đến người tạo booking trước giờ khách đến. Đặt 0 phút để tắt nhắc hẹn.</p>
+        </div>
+      </div>
+      <form class="flex items-end gap-2" (ngSubmit)="saveSettings()">
+        <label class="text-xs font-semibold text-(--color-text-muted)">Số phút trước
+          <input class="gn-input mt-1 w-28" type="number" min="0" max="1440" step="1" required [ngModel]="reminderMinutes()" (ngModelChange)="reminderMinutes.set(+$event)" name="reminderMinutes" />
+        </label>
+        <button type="submit" class="gn-button-primary px-4" [disabled]="isSavingSettings()">{{ isSavingSettings() ? 'Đang lưu...' : 'Lưu' }}</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="booking-list" class="scroll-mt-24">
+    <header class="mb-4 flex items-center justify-between gap-3 px-1">
+      <div>
+        <h2 class="text-xl font-bold text-(--color-text-primary)">Danh sách theo ngày</h2>
+        <p class="mt-1 text-sm text-(--color-text-secondary)">
+          Chạm vào phòng để xem chi tiết.
+          @if (upcomingOnly()) { <span> · Chỉ booking sắp tới</span> }
+          @if (paymentFilter() !== 'ALL') { <span> · {{ paymentFilter() === 'ROOM' ? 'Ghi vào phòng' : 'Tiền mặt' }}</span> }
+        </p>
+      </div>
+      <button type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold text-(--color-text-secondary) hover:border-(--color-brand)" (click)="loadBookings()" [disabled]="isLoading()">
+        <app-icon name="refresh" [size]="15" /> Làm mới
+      </button>
+    </header>
+    @if (isLoading()) {
+      <section class="rounded-3xl border border-white/70 bg-white/85 p-12 text-center text-sm text-(--color-text-secondary) shadow-(--shadow-lg)">Đang tải booking...</section>
+    } @else if (bookingGroups().length === 0) {
+      <section class="rounded-3xl border border-white/70 bg-white/85 p-12 text-center text-sm text-(--color-text-secondary) shadow-(--shadow-lg)">
+        {{ bookings().length === 0 ? 'Chưa có booking nào.' : 'Không có booking khớp bộ lọc.' }}
+        @if (hasActiveFilter()) {
+          <button type="button" class="ml-1 font-bold text-(--color-brand)" (click)="showAllBookings()">Hiện tất cả</button>
+        }
+      </section>
+    } @else {
+      <div class="space-y-4">
+        @for (group of bookingGroups(); track group.date) {
+          <section class="overflow-hidden rounded-3xl border border-white/70 bg-white/85 shadow-(--shadow-lg)">
+            <header class="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 px-4 py-4 sm:px-5">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 text-(--color-brand)">
+                  <app-icon name="booking" [size]="20" />
+                </span>
+                <div>
+                  <h3 class="font-bold text-(--color-text-primary)">Ngày {{ group.label }}</h3>
+                  <p class="text-xs text-(--color-text-muted)">{{ group.bookings.length }} booking</p>
+                </div>
+              </div>
+              <button type="button" class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" (click)="cleanDay(group)" [disabled]="isDeleting()">
+                <app-icon name="trash" [size]="15" /> Dọn ngày
+              </button>
+            </header>
+            <div class="divide-y divide-black/5">
+              @for (booking of group.bookings; track booking.id) {
+                <button type="button" class="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-sky-50/60 focus-visible:outline-2 focus-visible:outline-(--color-brand) sm:px-5" (click)="openBooking(booking)">
+                  <span class="min-w-0">
+                    <span class="block truncate font-semibold text-(--color-text-primary)">Phòng {{ booking.roomNumber }}@if (booking.customerName) { <span class="font-normal text-(--color-text-secondary)"> · {{ booking.customerName }}</span> }</span>
+                    <span class="mt-0.5 block text-xs text-(--color-text-muted)">{{ booking.guestCount }} khách</span>
+                  </span>
+                  <span class="shrink-0 rounded-full bg-sky-50 px-3 py-1.5 text-sm font-bold text-sky-700">{{ booking.scheduledAt | date:'h:mm a':'Asia/Ho_Chi_Minh' }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </section>
+</main>
+
+@if (selectedBooking(); as booking) {
+  <div class="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/45 backdrop-blur-[2px] sm:items-center sm:p-5" (click)="closeBooking()" (keydown.escape)="closeBooking()">
+    <section class="animate-slide-up max-h-[88dvh] w-full overflow-y-auto rounded-t-[2rem] border border-white/70 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_24px_80px_rgba(15,23,42,0.28)] sm:max-w-lg sm:rounded-3xl sm:p-6" role="dialog" aria-modal="true" [attr.aria-label]="'Booking phòng ' + booking.roomNumber" (click)="$event.stopPropagation()">
+      <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-black/10 sm:hidden"></div>
+      <header class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-(--color-brand)">Booking detail</p>
+          <h2 class="mt-2 text-2xl font-black text-(--color-text-primary)">Room {{ booking.roomNumber }}</h2>
+          @if (booking.customerName) { <p class="mt-1 text-sm text-(--color-text-secondary)">{{ booking.customerName }}</p> }
+        </div>
+        <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-(--color-text-secondary) hover:bg-black/10" aria-label="Đóng chi tiết booking" (click)="closeBooking()">
+          <app-icon name="close" [size]="20" />
+        </button>
+      </header>
+      <dl class="mt-6 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-slate-50 p-4">
+          <dt class="text-xs font-semibold text-(--color-text-muted)">Ngày giờ khách đến</dt>
+          <dd class="mt-2 font-bold text-(--color-text-primary)">{{ booking.scheduledAt | date:'MM/dd/yyyy, h:mm a':'Asia/Ho_Chi_Minh' }}</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-4">
+          <dt class="text-xs font-semibold text-(--color-text-muted)">Số lượng khách</dt>
+          <dd class="mt-2 font-bold text-(--color-text-primary)">{{ booking.guestCount }} khách</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-4">
+          <dt class="text-xs font-semibold text-(--color-text-muted)">Thanh toán</dt>
+          <dd class="mt-2 font-bold text-(--color-text-primary)">{{ booking.paymentMethod === 'ROOM' ? 'Ghi vào phòng' : 'Tiền mặt' }}</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-4">
+          <dt class="text-xs font-semibold text-(--color-text-muted)">Người tạo</dt>
+          <dd class="mt-2 truncate font-bold text-(--color-text-primary)">{{ booking.createdByName }}</dd>
+        </div>
+      </dl>
+      @if (booking.note) {
+        <div class="mt-3 rounded-2xl bg-slate-50 p-4">
+          <p class="text-xs font-semibold text-(--color-text-muted)">Ghi chú</p>
+          <p class="mt-2 whitespace-pre-wrap text-sm text-(--color-text-primary)">{{ booking.note }}</p>
+        </div>
+      }
+      <div class="mt-6 flex gap-3">
+        <button type="button" class="min-h-11 flex-1 rounded-xl border border-black/10 px-4 text-sm font-semibold text-(--color-text-secondary) hover:bg-black/3" (click)="closeBooking()">Đóng</button>
+        <button type="button" class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50" (click)="deleteBooking(booking)" [disabled]="isDeleting()">
+          <app-icon name="trash" [size]="16" /> Xóa booking
+        </button>
+      </div>
+    </section>
+  </div>
+}

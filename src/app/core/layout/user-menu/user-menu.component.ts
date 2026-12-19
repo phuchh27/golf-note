@@ -57,6 +57,11 @@ export class UserMenuComponent {
     this.close();
   }
 
+  @HostListener("document:keydown.escape")
+  closeOnEscape(): void {
+    this.close();
+  }
+
   stop(event: Event) {
     event.stopPropagation();
   }

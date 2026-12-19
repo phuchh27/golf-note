@@ -1,0 +1,86 @@
+<main class="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 pb-32 lg:px-8">
+  <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.25em] text-(--color-brand)">Guest reservations</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-(--color-text-primary) sm:text-4xl">Đặt lịch khách</h1>
+      <p class="mt-2 max-w-2xl text-sm text-(--color-text-secondary)">Tạo booking mới và theo dõi các lịch khách bạn đã đặt.</p>
+    </div>
+    <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-(--color-text-secondary) hover:border-(--color-brand)" (click)="loadBookings()" [disabled]="isLoading()">
+      <app-icon name="refresh" [size]="17" /> Làm mới
+    </button>
+  </header>
+
+  <section class="mb-6 rounded-3xl border border-white/70 bg-white/85 p-5 shadow-(--shadow-lg) sm:p-7">
+    <div class="flex items-start gap-3">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-(--color-brand)"><app-icon name="booking" [size]="22" /></span>
+      <div>
+        <h2 class="text-xl font-bold text-(--color-text-primary)">Thông tin booking</h2>
+        <p class="mt-1 text-sm text-(--color-text-secondary)">Điền thông tin phòng và thời gian khách dự kiến đến.</p>
+      </div>
+    </div>
+
+    <form class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" (ngSubmit)="createBooking()">
+      <label class="text-sm font-semibold text-(--color-text-secondary)">Số phòng
+        <input class="gn-input mt-2" required maxlength="32" autocomplete="off" [ngModel]="form().roomNumber" (ngModelChange)="setFormField('roomNumber', $event)" name="roomNumber" placeholder="Ví dụ: 208" />
+      </label>
+      <label class="text-sm font-semibold text-(--color-text-secondary)">Tên khách <span class="font-normal text-(--color-text-muted)">(không bắt buộc)</span>
+        <input class="gn-input mt-2" maxlength="120" [ngModel]="form().customerName" (ngModelChange)="setFormField('customerName', $event)" name="customerName" placeholder="Tên khách" />
+      </label>
+      <label class="text-sm font-semibold text-(--color-text-secondary)">Ngày và giờ khách đến
+        <input class="gn-input mt-2" type="datetime-local" required [ngModel]="form().scheduledAt" (ngModelChange)="setFormField('scheduledAt', $event)" name="scheduledAt" />
+      </label>
+      <label class="text-sm font-semibold text-(--color-text-secondary)">Số lượng khách
+        <input class="gn-input mt-2" type="number" required min="1" max="100" step="1" [ngModel]="form().guestCount" (ngModelChange)="setFormField('guestCount', +$event)" name="guestCount" />
+      </label>
+      <label class="text-sm font-semibold text-(--color-text-secondary)">Hình thức thanh toán
+        <select class="gn-input mt-2" [ngModel]="form().paymentMethod" (ngModelChange)="setFormField('paymentMethod', $event)" name="paymentMethod">
+          <option value="ROOM">Ghi vào phòng</option>
+          <option value="CASH">Tiền mặt</option>
+        </select>
+      </label>
+      <label class="text-sm font-semibold text-(--color-text-secondary) sm:col-span-2 lg:col-span-1">Ghi chú
+        <input class="gn-input mt-2" maxlength="1000" [ngModel]="form().note" (ngModelChange)="setFormField('note', $event)" name="note" placeholder="Yêu cầu hoặc lưu ý đặc biệt" />
+      </label>
+      <div class="flex justify-end sm:col-span-2 lg:col-span-3">
+        <button type="submit" class="gn-button-primary inline-flex items-center gap-2 px-5" [disabled]="isSaving()">
+          <app-icon name="plus" [size]="17" />{{ isSaving() ? 'Đang lưu...' : 'Tạo booking' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="overflow-hidden rounded-3xl border border-white/70 bg-white/85 shadow-(--shadow-lg)">
+    <div class="flex items-center justify-between border-b border-black/5 p-5 sm:px-6">
+      <div>
+        <h2 class="text-xl font-bold text-(--color-text-primary)">Booking của tôi</h2>
+        <p class="mt-1 text-sm text-(--color-text-secondary)">{{ bookings().length }} lịch đặt</p>
+      </div>
+    </div>
+    @if (isLoading()) {
+      <p class="p-12 text-center text-sm text-(--color-text-secondary)">Đang tải booking...</p>
+    } @else if (bookings().length === 0) {
+      <div class="p-12 text-center">
+        <app-icon class="mx-auto text-(--color-text-muted)" name="booking" [size]="32" />
+        <p class="mt-3 text-sm text-(--color-text-secondary)">Chưa có booking nào. Tạo lịch đặt đầu tiên ở phía trên.</p>
+      </div>
+    } @else {
+      <div class="divide-y divide-black/5">
+        @for (booking of bookings(); track booking.id) {
+          <article class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-(--color-text-primary)">Phòng {{ booking.roomNumber }}</h3>
+                @if (booking.customerName) { <span class="text-sm text-(--color-text-secondary)">· {{ booking.customerName }}</span> }
+              </div>
+              <p class="mt-1 text-sm text-(--color-text-secondary)">{{ booking.scheduledAt | date:'dd/MM/yyyy, HH:mm' }} · {{ booking.guestCount }} khách</p>
+              @if (booking.note) { <p class="mt-1 whitespace-pre-wrap text-xs text-(--color-text-muted)">{{ booking.note }}</p> }
+            </div>
+            <span class="w-fit rounded-full px-3 py-1.5 text-xs font-bold" [class.bg-sky-50]="booking.paymentMethod === 'ROOM'" [class.text-sky-700]="booking.paymentMethod === 'ROOM'" [class.bg-emerald-50]="booking.paymentMethod === 'CASH'" [class.text-emerald-700]="booking.paymentMethod === 'CASH'">
+              {{ booking.paymentMethod === 'ROOM' ? 'Ghi vào phòng' : 'Tiền mặt' }}
+            </span>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>

@@ -20,6 +20,7 @@ export interface LanguageDictionary {
     english: string;
     vietnamese: string;
     switchLanguage: string;
+    close: string;
   };
   navigation: {
     home: string;
@@ -40,12 +41,66 @@ export interface LanguageDictionary {
     newReport: string;
     newBooking: string;
   };
+  quickBill: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    miniGolf: string;
+    chipping: string;
+    duration: string;
+    halfHour: string;
+    oneHour: string;
+    quickScenarios: string;
+    individualGuests: string;
+    familyPackages: string;
+    guest: string;
+    guests: string;
+    family: string;
+    familyPackage: string;
+    familyNote: string;
+    customGroup: string;
+    perGuest: string;
+    perFamily: string;
+    basePrice: string;
+    serviceCharge: string;
+    vat: string;
+    invoiceTotal: string;
+    showToGuest: string;
+    guestPreview: string;
+    close: string;
+    groupSize: string;
+    priceUnit: string;
+    fxLoading: string;
+    fxUnavailable: string;
+    fxStale: string;
+    fxUpdated: string;
+    retryRates: string;
+    fxDisclaimer: string;
+  };
   auth: {
     welcomeBack: string;
     signInDescription: string;
     username: string;
     password: string;
     signIn: string;
+  };
+  dashboard: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    live: string;
+    todayBookings: string;
+    upcomingArrivals: string;
+    pendingTasks: string;
+    upcomingBookings: string;
+    remainingToday: string;
+    seeAll: string;
+    unnamedGuest: string;
+    noUpcomingBookings: string;
+    openBookings: string;
+    handoverFocus: string;
+    activeTasks: string;
+    openHandover: string;
   };
   inventory: {
     eyebrow: string;

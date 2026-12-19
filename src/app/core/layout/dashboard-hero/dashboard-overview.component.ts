@@ -2,10 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
-  computed,
   inject,
   signal,
 } from "@angular/core";
+import { DatePipe } from "@angular/common";
 import { HttpClient } from "@angular/common/http";
 import { Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -27,6 +27,18 @@ interface PendingTaskSummary {
   tasks: PendingTask[];
 }
 
+interface BookingSummary {
+  todayBookings: number;
+  upcomingBookings: number;
+  nextBookings: Array<{
+    id: string;
+    roomNumber: string;
+    customerName: string | null;
+    scheduledAt: string;
+    guestCount: number;
+  }>;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -35,7 +47,7 @@ interface ApiResponse<T> {
 @Component({
   selector: "app-dashboard-overview",
   standalone: true,
-  imports: [IconComponent],
+  imports: [DatePipe, IconComponent],
   templateUrl: "./dashboard-overview.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,23 +55,33 @@ export class DashboardOverviewComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   readonly languageService = inject(LanguageService);
-  /**
-   * Demo data
-   * Sau này sẽ lấy từ Dashboard API
-   */
-  readonly todayBookings = signal(18);
+  readonly todayBookings = signal(0);
 
-  readonly upcomingBookings = signal(6);
+  readonly upcomingBookings = signal(0);
+  readonly nextBookingPreview = signal<BookingSummary["nextBookings"]>([]);
 
   readonly pendingTasks = signal(0);
   readonly pendingTaskPreview = signal<PendingTask[]>([]);
 
-  readonly guestsToday = signal(42);
-
-  readonly todayTasks = signal(0);
-
   ngOnInit(): void {
     void this.loadPendingTasks();
+    void this.loadBookingSummary();
+  }
+
+  async loadBookingSummary(): Promise<void> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<ApiResponse<BookingSummary>>(
+          "/api/v1/bookings/summary",
+          { withCredentials: true },
+        ),
+      );
+      this.todayBookings.set(response.data.todayBookings);
+      this.upcomingBookings.set(response.data.upcomingBookings);
+      this.nextBookingPreview.set(response.data.nextBookings);
+    } catch (error) {
+      console.error("[DashboardOverview] Failed to load booking summary", error);
+    }
   }
 
   async loadPendingTasks(): Promise<void> {
@@ -71,12 +93,9 @@ export class DashboardOverviewComponent implements OnInit {
         ),
       );
       this.pendingTasks.set(response.data.count);
-      this.todayTasks.set(response.data.count);
       this.pendingTaskPreview.set(response.data.tasks);
-    } catch {
-      this.pendingTasks.set(0);
-      this.todayTasks.set(0);
-      this.pendingTaskPreview.set([]);
+    } catch (error) {
+      console.error("[DashboardOverview] Failed to load handover summary", error);
     }
   }
 
@@ -88,52 +107,7 @@ export class DashboardOverviewComponent implements OnInit {
     void this.router.navigateByUrl("/handover");
   }
 
-  /**
-   * Donut Progress
-   */
-
-  readonly progress = computed(() => {
-    const today = this.todayBookings();
-    const upcoming = this.upcomingBookings();
-
-    if (today === 0) {
-      return 0;
-    }
-
-    return (upcoming / today) * 100;
-  });
-
-  /**
-   * SVG Circle
-   */
-
-  readonly circumference = 540;
-
-  readonly progressOffset = computed(() => {
-    return this.circumference - (this.progress() / 100) * this.circumference;
-  });
-
-  /**
-   * Progress Bars
-   */
-
-  readonly todayPercent = computed(() => {
-    return Math.min((this.todayBookings() / 25) * 100, 100);
-  });
-
-  readonly upcomingPercent = computed(() => {
-    return Math.min((this.upcomingBookings() / 15) * 100, 100);
-  });
-
-  readonly taskPercent = computed(() => {
-    return Math.min((this.pendingTasks() / 20) * 100, 100);
-  });
-
-  readonly todayTasksPercent = computed(() => {
-    return Math.min((this.todayTasks() / 15) * 100, 100);
-  });
-
-  readonly guestPercent = computed(() => {
-    return Math.min((this.guestsToday() / 60) * 100, 100);
-  });
+  openBookings(): void {
+    void this.router.navigateByUrl("/booking");
+  }
 }

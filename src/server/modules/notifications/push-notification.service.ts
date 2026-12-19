@@ -49,8 +49,58 @@ export async function sendHandoverPush(task: {
   title: string;
   area: string | null;
 }) {
+  await sendPush(
+    {
+      title: "Có bàn giao mới",
+      body: task.area ? `${task.title} · ${task.area}` : task.title,
+      url: `/handover/${encodeURIComponent(task.id)}`,
+    },
+  );
+}
+
+export async function sendBookingPush(booking: {
+  id: string;
+  roomNumber: string;
+  scheduledAt: Date;
+}) {
+  await sendPush({
+    title: "Có booking mới",
+    body: `Phòng ${booking.roomNumber} · ${formatBookingTime(booking.scheduledAt)}`,
+    url: "/booking",
+  });
+}
+
+export async function sendBookingReminderPush(booking: {
+  id: string;
+  roomNumber: string;
+  scheduledAt: Date;
+  createdById: string | null;
+}): Promise<boolean> {
+  if (!booking.createdById) return false;
+  return sendPush(
+    {
+      title: "Sắp đến giờ booking",
+      body: `Khách phòng ${booking.roomNumber} sẽ đến lúc ${formatBookingTime(booking.scheduledAt)}.`,
+      url: "/booking",
+    },
+    booking.createdById,
+  );
+}
+
+function formatBookingTime(value: Date): string {
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(value);
+}
+
+async function sendPush(
+  notification: { title: string; body: string; url: string },
+  userId?: string,
+): Promise<boolean> {
   const details = getVapidDetails();
-  if (!details) return;
+  if (!details) return false;
 
   webPush.setVapidDetails(
     details.subject,
@@ -58,14 +108,15 @@ export async function sendHandoverPush(task: {
     details.privateKey,
   );
   const subscriptions = await prisma.pushSubscription.findMany({
-    where: { user: { status: "ACTIVE" } },
+    where: {
+      user: {
+        status: "ACTIVE",
+        ...(userId ? { id: userId } : {}),
+      },
+    },
     select: { id: true, endpoint: true, p256dh: true, auth: true },
   });
-  const payload = JSON.stringify({
-    title: "Có bàn giao mới",
-    body: task.area ? `${task.title} · ${task.area}` : task.title,
-    url: `/handover/${encodeURIComponent(task.id)}`,
-  });
+  const payload = JSON.stringify(notification);
 
   await Promise.all(
     subscriptions.map(async (subscription) => {
@@ -95,4 +146,5 @@ export async function sendHandoverPush(task: {
       }
     }),
   );
+  return true;
 }

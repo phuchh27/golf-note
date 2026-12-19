@@ -243,6 +243,42 @@ enum InventoryGroup {
   SUPPLIES
 }
 
+enum BookingPaymentMethod {
+  ROOM
+  CASH
+}
+
+enum BookingStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+}
+
+model Booking {
+  id                 String               @id @default(uuid())
+  roomNumber         String
+  customerName       String?
+  scheduledAt        DateTime
+  guestCount         Int
+  note               String?              @db.Text
+  paymentMethod      BookingPaymentMethod
+  status             BookingStatus        @default(BOOKED)
+  createdById        String?
+  createdByName      String
+  reminderSentAt     DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([scheduledAt, status])
+  @@index([createdById, scheduledAt])
+}
+
+model BookingSettings {
+  id                    String   @id @default("default")
+  reminderMinutes       Int      @default(15)
+  updatedAt             DateTime @updatedAt
+}
+
 model ShiftSchedule {
   code        String   @id
   labelVi     String
