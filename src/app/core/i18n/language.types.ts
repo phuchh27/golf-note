@@ -253,6 +253,9 @@ export interface LanguageDictionary {
     taskHistory: string;
     emptyHistory: string;
     updated: string;
+    deleteTask: string;
+    deleteTaskConfirm: string;
+    taskDeleted: string;
   };
   inventoryReports: {
     eyebrow: string;

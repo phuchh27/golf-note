@@ -104,6 +104,11 @@
               </label>
               <input class="gn-input" placeholder="Add an update note" title="Add an update note" [placeholder]="languageService.dictionary().handover.updateNote" [attr.aria-label]="languageService.dictionary().handover.updateNote" [ngModel]="noteDrafts()[task.id] || ''" (ngModelChange)="updateNote(task.id, $event)" [ngModelOptions]="{standalone: true}" />
               <button type="button" class="min-h-10 rounded-xl border border-black/10 px-3 text-xs font-semibold text-(--color-text-secondary) hover:border-(--color-brand) hover:text-(--color-brand)" (click)="updateStatus(task, task.status)" [disabled]="isSaving()">{{ languageService.dictionary().handover.addUpdate }}</button>
+              @if (isAdmin()) {
+                <button type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" (click)="deleteTask(task)" [disabled]="isSaving()">
+                  <app-icon name="trash" [size]="15" />{{ languageService.dictionary().handover.deleteTask }}
+                </button>
+              }
             </div>
           </article>
         }

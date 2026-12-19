@@ -256,6 +256,10 @@ export const LANGUAGE_TRANSLATIONS: Record<LanguageCode, LanguageDictionary> = {
       taskHistory: "Task history",
       emptyHistory: "No updates have been recorded yet.",
       updated: "Task updated.",
+      deleteTask: "Delete handover",
+      deleteTaskConfirm:
+        "Delete this handover and its update history? This cannot be undone.",
+      taskDeleted: "Handover deleted.",
     },
     inventoryReports: {
       eyebrow: "Inventory operations",
@@ -615,6 +619,10 @@ export const LANGUAGE_TRANSLATIONS: Record<LanguageCode, LanguageDictionary> = {
       taskHistory: "Lịch sử công việc",
       emptyHistory: "Chưa có cập nhật nào được ghi nhận.",
       updated: "Đã cập nhật công việc.",
+      deleteTask: "Xóa bàn giao",
+      deleteTaskConfirm:
+        "Xóa công việc bàn giao này và toàn bộ lịch sử cập nhật? Thao tác này không thể hoàn tác.",
+      taskDeleted: "Đã xóa công việc bàn giao.",
     },
     inventoryReports: {
       eyebrow: "Vận hành kho",
