@@ -9,6 +9,7 @@ export default defineConfig({
     analog(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
       includeAssets: ['icons/favicon.ico', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'images/social-preview.png'],
       manifest: {
         name: 'Golf Note',

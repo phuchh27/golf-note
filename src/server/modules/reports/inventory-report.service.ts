@@ -454,46 +454,287 @@ export class InventoryReportService {
       include: REPORT_INCLUDE,
     });
     if (!report) throw new Error("INVENTORY_REPORT_NOT_FOUND");
+
+    if (
+      report.snapshot &&
+      typeof report.snapshot === "object" &&
+      !Array.isArray(report.snapshot)
+    ) {
+      const snapshot = report.snapshot as unknown as {
+        inventoryItems: unknown[];
+        sales: unknown[];
+        damages: unknown[];
+      };
+      const userNames = await this.getUserNames([report.createdBy]);
+      return {
+        ...report,
+        snapshot: undefined,
+        creatorName: userNames.get(report.createdBy) ?? report.createdBy,
+        inventoryItems: snapshot.inventoryItems ?? [],
+        sales: snapshot.sales ?? [],
+        damages: snapshot.damages ?? [],
+      };
+    }
+
+    if (report.inventoryItems.length > 0 || report.sales.length > 0) {
+      const damageMovements = await prisma.stockMovement.findMany({
+        where: {
+          createdAt: { gte: report.startsAt, lt: report.endsAt },
+          type: "DAMAGE_OUT",
+        },
+        include: { item: { include: { category: true } }, lot: true },
+        orderBy: { createdAt: "asc" },
+      });
+      const userNames = await this.getUserNames([
+        report.createdBy,
+        ...report.sales.map((sale) => sale.sellerName ?? ""),
+      ]);
+      return {
+        ...report,
+        creatorName: userNames.get(report.createdBy) ?? report.createdBy,
+        inventoryItems: report.inventoryItems.map((item) => ({
+          ...item,
+          inventoryGroup: inventoryGroupFor(item.categoryCode, item.categoryName),
+        })),
+        sales: report.sales.map((sale) => ({
+          ...sale,
+          sellerName: sale.sellerName ?? "",
+        })),
+        damages: damageMovements.map((movement) => ({
+          id: movement.id,
+          damagedAt: movement.createdAt,
+          quantity: movement.quantity,
+          note: movement.note,
+          itemId: movement.itemId,
+          sku: movement.item.sku,
+          itemName: movement.item.name,
+          unit: movement.item.unit,
+          expiresAt: movement.lot?.expiresAt ?? null,
+          batchCode: movement.lot?.batchCode ?? null,
+        })),
+      };
+    }
+
+    return this.buildAndCacheReportSnapshot(report);
+  }
+
+  private async buildAndCacheReportSnapshot(report: {
+    id: string;
+    reportDate: Date;
+    shiftCode: string;
+    shiftLabel: string;
+    startsAt: Date;
+    endsAt: Date;
+    createdBy: string;
+    createdAt: Date;
+    note: string | null;
+  }) {
+    const [items, sales, shiftMovements, futureMovements, previousReport] =
+      await Promise.all([
+        prisma.item.findMany({
+          where: { createdAt: { lt: report.endsAt } },
+          include: { category: true, stockBalance: true },
+          orderBy: { name: "asc" },
+        }),
+        prisma.sale.findMany({
+          where: {
+            soldAt: { gte: report.startsAt, lt: report.endsAt },
+            status: "COMPLETED",
+          },
+          include: {
+            items: {
+              include: {
+                item: { include: { category: true } },
+                lot: true,
+              },
+            },
+          },
+          orderBy: { soldAt: "asc" },
+        }),
+        prisma.stockMovement.findMany({
+          where: {
+            createdAt: { gte: report.startsAt, lt: report.endsAt },
+          },
+          select: { itemId: true, type: true, quantity: true },
+        }),
+        prisma.stockMovement.findMany({
+          where: { createdAt: { gte: report.endsAt } },
+          select: { itemId: true, balanceBefore: true, balanceAfter: true },
+        }),
+        prisma.inventoryReport.findFirst({
+          where: { endsAt: { lte: report.startsAt } },
+          orderBy: { endsAt: "desc" },
+          select: {
+            snapshot: true,
+            inventoryItems: {
+              select: { itemId: true, quantity: true },
+            },
+          },
+        }),
+      ]);
+
+    let previousQuantities = new Map<string, number>();
+    if (
+      previousReport?.snapshot &&
+      typeof previousReport.snapshot === "object" &&
+      !Array.isArray(previousReport.snapshot)
+    ) {
+      const previousSnapshot = previousReport.snapshot as unknown as {
+        inventoryItems?: Array<{ itemId: string; quantity: number }>;
+      };
+      previousQuantities = new Map(
+        (previousSnapshot.inventoryItems ?? []).map((item) => [
+          item.itemId,
+          Number(item.quantity),
+        ]),
+      );
+    } else {
+      previousQuantities = new Map(
+        (previousReport?.inventoryItems ?? []).map((item) => [
+          item.itemId,
+          Number(item.quantity),
+        ]),
+      );
+    }
+
+    const postShiftDeltas = new Map<string, number>();
+    for (const movement of futureMovements) {
+      postShiftDeltas.set(
+        movement.itemId,
+        (postShiftDeltas.get(movement.itemId) ?? 0) +
+          Number(movement.balanceAfter) -
+          Number(movement.balanceBefore),
+      );
+    }
+
+    const soldByItem = new Map<string, number>();
+    for (const sale of sales) {
+      for (const line of sale.items) {
+        soldByItem.set(
+          line.itemId,
+          (soldByItem.get(line.itemId) ?? 0) + Number(line.quantity),
+        );
+      }
+    }
+
+    const movementByItem = new Map<
+      string,
+      { received: number; adjustedIn: number; adjustedOut: number }
+    >();
+    for (const movement of shiftMovements) {
+      const totals = movementByItem.get(movement.itemId) ?? {
+        received: 0,
+        adjustedIn: 0,
+        adjustedOut: 0,
+      };
+      const quantity = Number(movement.quantity);
+      if (movement.type === "PURCHASE") totals.received += quantity;
+      if (
+        movement.type === "ADJUSTMENT_IN" ||
+        movement.type === "RETURN_IN" ||
+        movement.type === "OPENING"
+      )
+        totals.adjustedIn += quantity;
+      if (
+        movement.type === "ADJUSTMENT_OUT" ||
+        movement.type === "RETURN_OUT" ||
+        movement.type === "DAMAGE_OUT"
+      )
+        totals.adjustedOut += quantity;
+      movementByItem.set(movement.itemId, totals);
+    }
+
+    const inventoryItems = items.map((item) => {
+      const previousQuantity = previousQuantities.get(item.id);
+      const quantity =
+        Math.max(0, Number(item.stockBalance?.quantity ?? 0)) -
+        (postShiftDeltas.get(item.id) ?? 0);
+      const movement = movementByItem.get(item.id) ?? {
+        received: 0,
+        adjustedIn: 0,
+        adjustedOut: 0,
+      };
+      return {
+        id: item.id,
+        itemId: item.id,
+        sku: item.sku,
+        name: item.name,
+        categoryCode: item.category.code,
+        categoryName: item.category.name,
+        inventoryGroup: inventoryGroupFor(item.category.code, item.category.name),
+        unit: item.unit,
+        quantity,
+        previousQuantity: previousQuantity ?? null,
+        change:
+          previousQuantity === undefined ? null : quantity - previousQuantity,
+        soldQuantity: soldByItem.get(item.id) ?? 0,
+        receivedQuantity: movement.received,
+        adjustedIn: movement.adjustedIn,
+        adjustedOut: movement.adjustedOut,
+      };
+    });
+
+    const sellerNames = await this.getUserNames(
+      sales.map((sale) => sale.createdBy ?? ""),
+    );
+    const saleSnapshot = sales.map((sale) => ({
+      id: sale.id,
+      saleId: sale.id,
+      customerType: sale.customerType,
+      roomNumber: sale.roomNumber,
+      customerName: sale.customerName,
+      sellerName: sellerNames.get(sale.createdBy ?? "") ?? "",
+      soldAt: sale.soldAt,
+      totalAmount: sale.totalAmount,
+      items: sale.items.map((line) => ({
+        id: line.id,
+        itemId: line.itemId,
+        sku: line.item.sku,
+        itemName: line.item.name,
+        unit: line.item.unit,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        totalPrice: line.totalPrice,
+      })),
+    }));
+
     const damageMovements = await prisma.stockMovement.findMany({
       where: {
         createdAt: { gte: report.startsAt, lt: report.endsAt },
         type: "DAMAGE_OUT",
       },
-      include: {
-        item: { include: { category: true } },
-        lot: true,
-      },
+      include: { item: true, lot: true },
       orderBy: { createdAt: "asc" },
     });
-    const userNames = await this.getUserNames([
-      report.createdBy,
-      ...report.sales.map((sale) => sale.sellerName ?? ""),
-    ]);
+    const damages = damageMovements.map((movement) => ({
+      id: movement.id,
+      damagedAt: movement.createdAt,
+      quantity: movement.quantity,
+      note: movement.note,
+      itemId: movement.itemId,
+      sku: movement.item.sku,
+      itemName: movement.item.name,
+      unit: movement.item.unit,
+      expiresAt: movement.lot?.expiresAt ?? null,
+      batchCode: movement.lot?.batchCode ?? null,
+    }));
 
+    const snapshot = {
+      inventoryItems,
+      sales: saleSnapshot,
+      damages,
+    };
+    await prisma.inventoryReport.update({
+      where: { id: report.id },
+      data: { snapshot },
+    });
+
+    const creatorNames = await this.getUserNames([report.createdBy]);
     return {
       ...report,
-      creatorName: userNames.get(report.createdBy) ?? report.createdBy,
-      inventoryItems: report.inventoryItems.map((item) => ({
-        ...item,
-        // Reclassify legacy snapshots for display without rewriting historical rows.
-        inventoryGroup: inventoryGroupFor(item.categoryCode, item.categoryName),
-      })),
-      sales: report.sales.map((sale) => ({
-        ...sale,
-        sellerName: sale.sellerName ?? "",
-      })),
-      damages: damageMovements.map((movement) => ({
-        id: movement.id,
-        damagedAt: movement.createdAt,
-        quantity: movement.quantity,
-        note: movement.note,
-        itemId: movement.itemId,
-        sku: movement.item.sku,
-        itemName: movement.item.name,
-        unit: movement.item.unit,
-        expiresAt: movement.lot?.expiresAt ?? null,
-        batchCode: movement.lot?.batchCode ?? null,
-      })),
+      snapshot: undefined,
+      creatorName: creatorNames.get(report.createdBy) ?? report.createdBy,
+      ...snapshot,
     };
   }
 
@@ -522,171 +763,17 @@ export class InventoryReportService {
     });
     if (existing) throw new Error("INVENTORY_REPORT_ALREADY_EXISTS");
 
-    const [items, sales, movements, futureMovements, previousReport] =
-      await Promise.all([
-        prisma.item.findMany({
-          where: { createdAt: { lt: endsAt } },
-          include: { category: true, stockBalance: true },
-          orderBy: { name: "asc" },
-        }),
-        prisma.sale.findMany({
-          where: { soldAt: { gte: startsAt, lt: endsAt }, status: "COMPLETED" },
-          include: { items: { include: { item: true } } },
-          orderBy: { soldAt: "asc" },
-        }),
-        prisma.stockMovement.findMany({
-          where: { createdAt: { gte: startsAt, lt: endsAt } },
-          select: { itemId: true, type: true, quantity: true },
-        }),
-        prisma.stockMovement.findMany({
-          where: { createdAt: { gte: endsAt } },
-          select: { itemId: true, balanceBefore: true, balanceAfter: true },
-        }),
-        prisma.inventoryReport.findFirst({
-          where: { endsAt: { lte: startsAt } },
-          orderBy: { endsAt: "desc" },
-          include: {
-            inventoryItems: { select: { itemId: true, quantity: true } },
-          },
-        }),
-      ]);
-
-    const previousQuantities = new Map(
-      (previousReport?.inventoryItems ?? []).map((item) => [
-        item.itemId,
-        Number(item.quantity),
-      ]),
-    );
-    const postShiftDeltas = new Map<string, number>();
-    for (const movement of futureMovements) {
-      postShiftDeltas.set(
-        movement.itemId,
-        (postShiftDeltas.get(movement.itemId) ?? 0) +
-          Number(movement.balanceAfter) -
-          Number(movement.balanceBefore),
-      );
-    }
-    const soldByItem = new Map<string, number>();
-    for (const sale of sales) {
-      for (const line of sale.items) {
-        soldByItem.set(
-          line.itemId,
-          (soldByItem.get(line.itemId) ?? 0) + Number(line.quantity),
-        );
-      }
-    }
-    const movementByItem = new Map<
-      string,
-      { received: number; adjustedIn: number; adjustedOut: number }
-    >();
-    for (const movement of movements) {
-      const totals = movementByItem.get(movement.itemId) ?? {
-        received: 0,
-        adjustedIn: 0,
-        adjustedOut: 0,
-      };
-      const quantity = Number(movement.quantity);
-      if (movement.type === "PURCHASE") totals.received += quantity;
-      if (
-        movement.type === "ADJUSTMENT_IN" ||
-        movement.type === "RETURN_IN" ||
-        movement.type === "OPENING"
-      )
-        totals.adjustedIn += quantity;
-      if (
-        movement.type === "ADJUSTMENT_OUT" ||
-        movement.type === "RETURN_OUT" ||
-        movement.type === "DAMAGE_OUT"
-      )
-        totals.adjustedOut += quantity;
-      movementByItem.set(movement.itemId, totals);
-    }
-    const sellerNames = await this.getUserNames(
-      sales.map((sale) => sale.createdBy ?? ""),
-    );
-
     try {
-      const report = await prisma.$transaction(async (tx) => {
-        const created = await tx.inventoryReport.create({
-          data: {
-            reportDate,
-            shiftCode: schedule.code,
-            shiftLabel: schedule.labelVi,
-            startsAt,
-            endsAt,
-            createdBy: actorId,
-            note: input.note?.trim() || undefined,
-          },
-        });
-
-        await tx.inventoryReportItem.createMany({
-          data: items.map((item) => {
-            const previousQuantity = previousQuantities.get(item.id);
-            const quantity =
-              Number(item.stockBalance?.quantity ?? 0) -
-              (postShiftDeltas.get(item.id) ?? 0);
-            const inventoryGroup = inventoryGroupFor(
-              item.category.code,
-              item.category.name,
-            );
-            const movement = movementByItem.get(item.id) ?? {
-              received: 0,
-              adjustedIn: 0,
-              adjustedOut: 0,
-            };
-            return {
-              reportId: created.id,
-              itemId: item.id,
-              sku: item.sku,
-              name: item.name,
-              categoryCode: item.category.code,
-              categoryName: item.category.name,
-              inventoryGroup,
-              unit: item.unit,
-              quantity,
-              previousQuantity,
-              change:
-                previousQuantity === undefined
-                  ? undefined
-                  : quantity - previousQuantity,
-              soldQuantity: soldByItem.get(item.id) ?? 0,
-              receivedQuantity: movement.received,
-              adjustedIn: movement.adjustedIn,
-              adjustedOut: movement.adjustedOut,
-            };
-          }),
-        });
-
-        for (const sale of sales) {
-          await tx.inventoryReportSale.create({
-            data: {
-              reportId: created.id,
-              saleId: sale.id,
-              customerType: sale.customerType,
-              roomNumber: sale.roomNumber,
-              customerName: sale.customerName,
-              sellerName: sellerNames.get(sale.createdBy ?? "") ?? undefined,
-              soldAt: sale.soldAt,
-              totalAmount: sale.totalAmount,
-              items: {
-                create: sale.items.map((line) => ({
-                  itemId: line.itemId,
-                  sku: line.item.sku,
-                  itemName: line.item.name,
-                  unit: line.item.unit,
-                  quantity: line.quantity,
-                  unitPrice: line.unitPrice,
-                  totalPrice: line.totalPrice,
-                })),
-              },
-            },
-          });
-        }
-
-        return tx.inventoryReport.findUniqueOrThrow({
-          where: { id: created.id },
-          include: REPORT_INCLUDE,
-        });
+      const report = await prisma.inventoryReport.create({
+        data: {
+          reportDate,
+          shiftCode: schedule.code,
+          shiftLabel: schedule.labelVi,
+          startsAt,
+          endsAt,
+          createdBy: actorId,
+          note: input.note?.trim() || undefined,
+        },
       });
 
       const userNames = await this.getUserNames([report.createdBy]);

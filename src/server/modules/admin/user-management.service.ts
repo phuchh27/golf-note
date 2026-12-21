@@ -237,6 +237,7 @@ export class UserManagementService {
   }
 
   async updateDevice(
+    userId: string,
     deviceId: string,
     action: "approve" | "revoke",
     actor: UserManagerActor,
@@ -256,6 +257,7 @@ export class UserManagementService {
       },
     });
     if (!device) throw new Error("DEVICE_NOT_FOUND");
+    if (device.user.id !== userId) throw new Error("DEVICE_NOT_FOUND");
     this.assertCanManage(
       device.user.id,
       device.user.roleAssignments.map((assignment) => assignment.role.code),
@@ -277,6 +279,47 @@ export class UserManagementService {
       }
     });
     return { success: true };
+  }
+
+  async deleteDevice(
+    userId: string,
+    deviceId: string,
+    actor: UserManagerActor,
+  ) {
+    const device = await prisma.trustedDevice.findUnique({
+      where: { id: deviceId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            roleAssignments: {
+              where: { isActive: true },
+              include: { role: true },
+            },
+          },
+        },
+      },
+    });
+    if (!device || device.user.id !== userId) {
+      throw new Error("DEVICE_NOT_FOUND");
+    }
+    this.assertCanManage(
+      device.user.id,
+      device.user.roleAssignments.map((assignment) => assignment.role.code),
+      actor,
+    );
+
+    return prisma.$transaction(async (tx) => {
+      const deletedSessions = await tx.session.deleteMany({
+        where: { trustedDeviceId: deviceId },
+      });
+      await tx.trustedDevice.delete({ where: { id: deviceId } });
+
+      return {
+        success: true,
+        deletedSessions: deletedSessions.count,
+      };
+    });
   }
 
   private assertCanManage(

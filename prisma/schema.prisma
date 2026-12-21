@@ -602,6 +602,7 @@ model InventoryReport {
   createdBy  String
   createdAt  DateTime @default(now())
   note       String?
+  snapshot   Json?
 
   inventoryItems InventoryReportItem[]
   sales          InventoryReportSale[]

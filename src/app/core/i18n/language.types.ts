@@ -3,6 +3,7 @@ export type LanguageCode = "en" | "vi";
 export interface LanguageDictionary {
   common: {
     profile: string;
+    dashboardLoading: string;
     language: string;
     appearance: string;
     notifications: string;

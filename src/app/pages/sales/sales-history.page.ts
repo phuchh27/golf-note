@@ -65,11 +65,42 @@ export default class SalesHistoryPage implements OnInit {
   readonly sales = signal<SaleRecord[]>([]);
   readonly totalSales = signal(0);
   readonly totalAmount = signal<number | string>(0);
-  readonly dateFrom = signal("");
-  readonly dateTo = signal("");
+  private readonly defaultMonthRange = this.currentMonthRange();
+  readonly dateFrom = signal(this.defaultMonthRange.from);
+  readonly dateTo = signal(this.defaultMonthRange.to);
   readonly customerType = signal("");
   readonly roomNumber = signal("");
   readonly isLoading = signal(false);
+  readonly filtersOpen = signal(false);
+
+  activeFilterCount(): number {
+    let count = this.customerType() ? 1 : 0;
+    if (this.roomNumber().trim()) count++;
+    if (
+      this.dateFrom() !== this.defaultMonthRange.from ||
+      this.dateTo() !== this.defaultMonthRange.to
+    ) {
+      count++;
+    }
+    return count;
+  }
+
+  private currentMonthRange(): { from: string; to: string } {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return {
+      from: this.toLocalDateString(first),
+      to: this.toLocalDateString(last),
+    };
+  }
+
+  private toLocalDateString(value: Date): string {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
 
   async ngOnInit(): Promise<void> {
     await this.loadSales();
@@ -103,8 +134,8 @@ export default class SalesHistoryPage implements OnInit {
   }
 
   clearFilters(): void {
-    this.dateFrom.set("");
-    this.dateTo.set("");
+    this.dateFrom.set(this.defaultMonthRange.from);
+    this.dateTo.set(this.defaultMonthRange.to);
     this.customerType.set("");
     this.roomNumber.set("");
     void this.loadSales();

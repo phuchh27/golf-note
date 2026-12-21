@@ -1,0 +1,144 @@
+<main class="min-h-dvh px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8">
+  <div class="mx-auto max-w-7xl">
+    <header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <a routerLink="/admin" class="inline-flex items-center gap-2 text-xs font-semibold text-(--color-text-muted) hover:text-(--color-brand)">
+          <app-icon name="handover" [size]="15" /> Quản trị
+        </a>
+        <p class="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-(--color-brand)">Inventory Manager</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight text-(--color-text-primary) sm:text-4xl">Quản lý hạn sử dụng</h1>
+        <p class="mt-2 max-w-2xl text-sm text-(--color-text-secondary)">
+          Theo dõi HSD theo lô hàng và rà soát các bản ghi không còn vật phẩm liên kết.
+        </p>
+      </div>
+      <a routerLink="/inventory" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-black/10 bg-(--color-surface-soft) px-4 text-sm font-semibold text-(--color-text-secondary) hover:border-(--color-brand) hover:text-(--color-brand)">
+        <app-icon name="inventory" [size]="17" /> Mở kho
+      </a>
+    </header>
+
+    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <article class="rounded-2xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Lô có HSD</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--color-brand-light) text-(--color-brand)"><app-icon name="inventory" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-(--color-text-primary)">{{ summary().total }}</p>
+      </article>
+      <article class="rounded-2xl border border-rose-200/70 bg-rose-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-rose-800 sm:text-sm">Hết hạn còn tồn</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-rose-700"><app-icon name="clock" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-rose-700">{{ summary().expired }}</p>
+      </article>
+      <article class="rounded-2xl border border-amber-200/70 bg-amber-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-amber-900 sm:text-sm">Sắp hết hạn · 30 ngày</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-amber-700"><app-icon name="clock" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-amber-800">{{ summary().upcoming }}</p>
+      </article>
+      <article class="rounded-2xl border border-violet-200/70 bg-violet-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-violet-900 sm:text-sm">Không có vật phẩm</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-violet-700"><app-icon name="history" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-violet-800">{{ summary().orphaned }}</p>
+      </article>
+    </section>
+
+    <section class="overflow-hidden rounded-3xl border border-black/5 bg-(--color-surface-soft) shadow-[0_20px_60px_rgba(15,23,42,0.06)] backdrop-blur-xl">
+      <header class="border-b border-black/5 p-4 sm:p-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-(--color-text-primary)">Danh sách lô hàng</h2>
+            <p class="mt-1 text-xs text-(--color-text-secondary)">Ngày HSD được hiển thị theo ngày ghi nhận của lô.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'ALL'" [class.text-white]="filter() === 'ALL'" [class.bg-(--color-background-soft)]="filter() !== 'ALL'" [class.text-(--color-text-secondary)]="filter() !== 'ALL'" (click)="setFilter('ALL')">Tất cả</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'UPCOMING'" [class.text-white]="filter() === 'UPCOMING'" [class.bg-(--color-background-soft)]="filter() !== 'UPCOMING'" [class.text-(--color-text-secondary)]="filter() !== 'UPCOMING'" (click)="setFilter('UPCOMING')">Sắp hết hạn</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'EXPIRED'" [class.text-white]="filter() === 'EXPIRED'" [class.bg-(--color-background-soft)]="filter() !== 'EXPIRED'" [class.text-(--color-text-secondary)]="filter() !== 'EXPIRED'" (click)="setFilter('EXPIRED')">Đã hết hạn</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'ORPHAN'" [class.text-white]="filter() === 'ORPHAN'" [class.bg-(--color-background-soft)]="filter() !== 'ORPHAN'" [class.text-(--color-text-secondary)]="filter() !== 'ORPHAN'" (click)="setFilter('ORPHAN')">Không có vật phẩm</button>
+          </div>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <div class="space-y-3 p-4 sm:p-5" aria-busy="true">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="h-20 animate-pulse rounded-2xl bg-(--color-background-soft)"></div>
+          }
+        </div>
+      } @else if (items().length === 0) {
+        <div class="p-12 text-center">
+          <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-(--color-background-soft) text-(--color-text-muted)"><app-icon name="inventory" [size]="22" /></span>
+          <p class="mt-4 text-sm font-bold text-(--color-text-primary)">Không có bản ghi HSD</p>
+          <p class="mt-1 text-xs text-(--color-text-secondary)">
+            {{ filter() === "ORPHAN" ? "Không tìm thấy HSD mồ côi. Quan hệ dữ liệu kho cũng ngăn tạo bản ghi thiếu vật phẩm." : "Chưa có lô hàng phù hợp với bộ lọc này." }}
+          </p>
+        </div>
+      } @else {
+        <div class="divide-y divide-black/5">
+          @for (lot of items(); track lot.id) {
+            <article class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  [class.bg-rose-100]="lot.status === 'EXPIRED'"
+                  [class.text-rose-700]="lot.status === 'EXPIRED'"
+                  [class.bg-amber-100]="lot.status === 'UPCOMING'"
+                  [class.text-amber-800]="lot.status === 'UPCOMING'"
+                  [class.bg-violet-100]="lot.status === 'ORPHAN'"
+                  [class.text-violet-800]="lot.status === 'ORPHAN'"
+                  [class.bg-(--color-background-soft)]="lot.status === 'OK'"
+                  [class.text-(--color-text-secondary)]="lot.status === 'OK'">
+                  <app-icon [name]="lot.status === 'EXPIRED' || lot.status === 'UPCOMING' ? 'clock' : 'inventory'" [size]="18" />
+                </span>
+                <div class="min-w-0">
+                  <h3 class="truncate text-sm font-bold text-(--color-text-primary)">
+                    {{ lot.itemName || "Không có vật phẩm liên kết" }}
+                  </h3>
+                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-(--color-text-secondary)">
+                    <span>{{ lot.sku || "Không có SKU" }}</span>
+                    <span>{{ lot.categoryName || "Chưa phân loại" }}</span>
+                    <span>{{ lot.batchCode || "Không có mã lô" }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:gap-6">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Hạn sử dụng</p>
+                  <p class="mt-1 text-sm font-bold"
+                    [class.text-rose-700]="lot.status === 'EXPIRED'"
+                    [class.text-amber-800]="lot.status === 'UPCOMING'"
+                    [class.text-(--color-text-primary)]="lot.status === 'OK' || lot.status === 'ORPHAN'">
+                    {{ lot.expiresAt | date: "dd/MM/yyyy" : "UTC" }}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Tồn theo lô</p>
+                  <p class="mt-1 text-sm font-bold text-(--color-text-primary)">{{ lot.quantity | number: "1.0-3" }}</p>
+                </div>
+                @if (lot.canDelete) {
+                  <button type="button" class="col-span-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 sm:col-span-1" [disabled]="busyId() !== null" (click)="deleteExpiry(lot)">
+                    <app-icon name="trash" [size]="15" /> {{ busyId() === lot.id ? "Đang xóa..." : "Xóa HSD mồ côi" }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      @if (!loading() && totalItems() > 0) {
+        <footer class="flex flex-col gap-3 border-t border-black/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p class="text-xs text-(--color-text-secondary)">{{ totalItems() }} bản ghi · Trang {{ page() }} / {{ totalPages() }}</p>
+          <div class="flex gap-2">
+            <button type="button" class="min-h-9 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-40" [disabled]="page() <= 1" (click)="changePage(page() - 1)">Trước</button>
+            <button type="button" class="min-h-9 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-40" [disabled]="page() >= totalPages()" (click)="changePage(page() + 1)">Sau</button>
+          </div>
+        </footer>
+      }
+    </section>
+  </div>
+</main>

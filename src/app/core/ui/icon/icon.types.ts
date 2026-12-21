@@ -28,6 +28,11 @@ export type IconName =
   | "damage"
   | "history"
   | "refresh"
+  | "undo"
+  | "sun"
+  | "moon"
+  | "door"
+  | "guests"
   | "loan"
   | "edit"
   | "adjust";

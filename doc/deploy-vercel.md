@@ -39,7 +39,6 @@ In **Project Settings → Environment Variables**, add:
 | `VAPID_PUBLIC_KEY`   | For push notifications                    | Every environment where push should work     | Public Web Push key returned to subscribed browsers                                              |
 | `VAPID_PRIVATE_KEY` | For push notifications                    | Every environment where push should work     | Private Web Push key used by the server to send notifications; keep it secret                    |
 | `VAPID_SUBJECT`     | For push notifications                    | Every environment where push should work     | Contact URI, for example `mailto:admin@example.com`                                              |
-| `CRON_SECRET`       | For booking reminders                     | Production (and Preview if testing reminders) | Secret bearer token used to authenticate Vercel Cron requests                                     |
 | `BUILD_PRESET`      | Only if preset auto-detection fails       | Environments where the build runs             | Set to `vercel` as a preset-detection fallback                                                  |
 
 Use a separate database/branch for Preview where possible. The Vercel build needs this value too; a missing value causes server module loading to fail. Do not use a Vite-prefixed variable for database credentials, and never commit real environment values. `.env.example` contains placeholders only.
@@ -62,7 +61,7 @@ Keep using the same public/private key pair after devices subscribe; replacing t
 
 ### Booking reminders
 
-The Vercel Cron job in `vercel.json` calls `/api/cron/bookings-reminders` every minute. Set a high-entropy `CRON_SECRET` in each Vercel environment where reminders should run. The job sends a push notification to the booking creator when the configured reminder window is reached; push delivery also requires the `VAPID_*` variables above and a subscribed device.
+No scheduled job is configured for booking reminders. They will not be sent automatically unless an external scheduler is configured to call `/api/cron/bookings-reminders` with a `CRON_SECRET`. Push delivery also requires the `VAPID_*` variables above and a subscribed device.
 
 ## 4. Create the initial administrator
 

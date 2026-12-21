@@ -358,40 +358,40 @@
 
   @if (activePanel() === 'loans') {
     <div class="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closePanel()">
-      <section class="my-auto w-full max-w-4xl rounded-t-3xl border border-white/70 bg-white p-5 shadow-2xl sm:rounded-3xl" (click)="$event.stopPropagation()">
-        <div class="mb-6 flex items-start justify-between gap-4">
+      <section class="inventory-sheet my-auto max-h-[92dvh] w-full max-w-4xl overflow-hidden rounded-t-3xl border border-white/70 bg-white p-4 pt-3 shadow-2xl sm:max-h-[calc(100vh-2.5rem)] sm:rounded-3xl sm:p-5" (click)="$event.stopPropagation()">
+        <div class="mb-4 flex items-start justify-between gap-4">
           <div><p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">Quản lý mượn trả</p><h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">Hàng đang cho mượn</h2><p class="mt-1 text-sm text-(--color-text-secondary)">Số lượng đang mượn đã được trừ khỏi tồn có thể bán.</p></div>
           <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-lg text-(--color-text-secondary)" aria-label="Đóng" (click)="closePanel()">×</button>
         </div>
         @if (loans().length === 0) {
           <p class="rounded-2xl bg-black/3 px-4 py-10 text-center text-sm text-(--color-text-muted)">Hiện không có vật phẩm nào đang được mượn.</p>
         } @else {
-          <div class="max-h-[65vh] space-y-3 overflow-y-auto">
+          <div class="max-h-[calc(92dvh-9rem)] space-y-3 overflow-y-auto pr-1 sm:max-h-[65vh]">
             @for (loan of loans(); track loan.id) {
-              <article class="flex flex-col gap-4 rounded-2xl border border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <article class="flex flex-col gap-3 rounded-2xl border border-black/10 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                 <div class="min-w-0 flex-1">
                   <h3 class="font-bold text-(--color-text-primary)">{{ loan.item.name }} · {{ loan.quantity }} {{ loan.item.unit }}</h3>
                   <p class="mt-1 text-sm text-(--color-text-secondary)">Người mượn: {{ loan.borrower }} · {{ loan.borrowedAt | date: 'dd/MM/yyyy HH:mm' }}</p>
                   <p class="text-xs text-(--color-text-muted)">{{ loan.lot?.expiresAt ? ('HSD khi mượn: ' + (loan.lot?.expiresAt | date: 'dd/MM/yyyy')) : 'Không gắn lô hạn sử dụng khi mượn' }}{{ loan.note ? ' · ' + loan.note : '' }}</p>
                   @if (isBeverageLoan(loan)) {
-                    <div class="mt-3 max-w-md">
-                      <p class="mb-2 text-sm font-semibold text-(--color-text-secondary)">HSD thực tế khi trả <span class="text-rose-600">*</span></p>
-                      <div class="grid grid-cols-2 gap-2 rounded-2xl bg-(--color-background-soft) p-1">
-                        <button type="button" class="rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-white]="returnLotModes()[loan.id] !== 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] !== 'NEW'" (click)="setReturnLotMode(loan.id, 'EXISTING')">Chọn HSD có sẵn</button>
-                        <button type="button" class="rounded-xl px-3 py-2 text-sm font-semibold" [class.bg-white]="returnLotModes()[loan.id] === 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] === 'NEW'" (click)="setReturnLotMode(loan.id, 'NEW')">Nhập HSD khác</button>
+                    <div class="mt-3 max-w-lg">
+                      <p class="mb-2 text-xs font-semibold text-(--color-text-secondary)">HSD thực tế khi trả <span class="text-rose-600">*</span></p>
+                      <div class="grid grid-cols-2 gap-1 rounded-xl bg-(--color-background-soft) p-1">
+                        <button type="button" class="min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm" [class.bg-white]="returnLotModes()[loan.id] !== 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] !== 'NEW'" [class.shadow-sm]="returnLotModes()[loan.id] !== 'NEW'" (click)="setReturnLotMode(loan.id, 'EXISTING')">HSD có sẵn</button>
+                        <button type="button" class="min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm" [class.bg-white]="returnLotModes()[loan.id] === 'NEW'" [class.text-(--color-brand)]="returnLotModes()[loan.id] === 'NEW'" [class.shadow-sm]="returnLotModes()[loan.id] === 'NEW'" (click)="setReturnLotMode(loan.id, 'NEW')">Nhập HSD mới</button>
                       </div>
                       @if (returnLotModes()[loan.id] === 'NEW') {
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                          <label class="text-sm font-semibold text-(--color-text-secondary)">Hạn sử dụng mới <span class="text-rose-600">*</span>
-                            <input class="gn-input mt-2" type="date" [value]="returnExpiryDates()[loan.id] || ''" (input)="setReturnExpiryDate(loan.id, newExpiryInput.value)" #newExpiryInput />
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                          <label class="text-xs font-semibold text-(--color-text-secondary)">Hạn sử dụng mới <span class="text-rose-600">*</span>
+                            <input class="gn-input mt-1" type="date" [value]="returnExpiryDates()[loan.id] || ''" (input)="setReturnExpiryDate(loan.id, newExpiryInput.value)" #newExpiryInput />
                           </label>
-                          <label class="text-sm font-semibold text-(--color-text-secondary)">Mã lô <span class="font-normal text-(--color-text-muted)">(không bắt buộc)</span>
-                            <input class="gn-input mt-2" placeholder="VD: A2601" [value]="returnBatchCodes()[loan.id] || ''" (input)="setReturnBatchCode(loan.id, newBatchInput.value)" #newBatchInput />
+                          <label class="text-xs font-semibold text-(--color-text-secondary)">Mã lô <span class="font-normal text-(--color-text-muted)">(không bắt buộc)</span>
+                            <input class="gn-input mt-1" placeholder="VD: A2601" [value]="returnBatchCodes()[loan.id] || ''" (input)="setReturnBatchCode(loan.id, newBatchInput.value)" #newBatchInput />
                           </label>
                         </div>
                       } @else {
-                        <label class="mt-3 block text-sm font-semibold text-(--color-text-secondary)">Chọn HSD có sẵn
-                          <select class="gn-input mt-2" [value]="returnLotIds()[loan.id] || ''" (change)="setReturnLotId(loan.id, returnLotSelect.value)" #returnLotSelect>
+                        <label class="mt-2 block text-xs font-semibold text-(--color-text-secondary)">Chọn HSD có sẵn
+                          <select class="gn-input mt-1" [value]="returnLotIds()[loan.id] || ''" (change)="setReturnLotId(loan.id, returnLotSelect.value)" #returnLotSelect>
                             <option value="">Chọn hạn sử dụng hàng được trả</option>
                             @for (lot of loan.item.stockLots; track lot.id) {
                               <option [value]="lot.id">{{ lot.expiresAt ? ('HSD ' + (lot.expiresAt | date: 'dd/MM/yyyy')) : 'Không HSD' }} · {{ lot.batchCode || 'Không mã lô' }} · kho {{ lot.quantity }} {{ loan.item.unit }}</option>
@@ -413,8 +413,8 @@
 
   @if (activePanel() === 'borrow') {
     <div class="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closePanel()">
-      <section class="my-auto w-full max-w-xl rounded-t-3xl border border-white/70 bg-white p-5 shadow-2xl sm:rounded-3xl" (click)="$event.stopPropagation()">
-        <div class="mb-6 flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">Ghi nhận mượn hàng</p><h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ selectedItem()?.name }}</h2><p class="mt-1 text-sm text-(--color-text-secondary)">Tồn hiện có {{ stockQuantity(selectedItem()!) }} {{ selectedItem()?.unit }}. Số lượng mượn sẽ không thể bán đến khi trả.</p></div><button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-lg text-(--color-text-secondary)" aria-label="Đóng" (click)="closePanel()">×</button></div>
+      <section class="inventory-sheet my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-white/70 bg-white p-4 pt-3 shadow-2xl sm:rounded-3xl sm:p-5" (click)="$event.stopPropagation()">
+        <div class="mb-4 flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">Ghi nhận mượn hàng</p><h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ selectedItem()?.name }}</h2><p class="mt-1 text-sm text-(--color-text-secondary)">Tồn hiện có {{ stockQuantity(selectedItem()!) }} {{ selectedItem()?.unit }}. Số lượng mượn sẽ không thể bán đến khi trả.</p></div><button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-lg text-(--color-text-secondary)" aria-label="Đóng" (click)="closePanel()">×</button></div>
         <form class="grid gap-4" [formGroup]="loanForm" (ngSubmit)="borrowStock()">
           <label class="text-sm font-semibold text-(--color-text-secondary)">Ai mượn? <span class="text-rose-600">*</span><input class="gn-input mt-2" placeholder="Tên người mượn / bộ phận" formControlName="borrower" /></label>
           <label class="text-sm font-semibold text-(--color-text-secondary)">Số lượng <span class="text-rose-600">*</span><input class="gn-input mt-2" type="number" min="0.001" step="0.001" formControlName="quantity" /></label>
@@ -430,8 +430,8 @@
 
   @if (activePanel() === 'damage') {
     <div class="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closePanel()">
-      <section class="my-auto w-full max-w-xl rounded-t-3xl border border-white/70 bg-white p-5 shadow-2xl sm:rounded-3xl" (click)="$event.stopPropagation()">
-        <div class="mb-6 flex items-start justify-between gap-4">
+      <section class="inventory-sheet my-auto w-full max-w-xl rounded-t-3xl border border-white/70 bg-white p-4 pt-3 shadow-2xl sm:rounded-3xl sm:p-5" (click)="$event.stopPropagation()">
+        <div class="mb-4 flex items-start justify-between gap-4">
           <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-rose-700">Báo cáo kho</p>
             <h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">Báo hư hỏng</h2>
@@ -480,8 +480,8 @@
   @if (activePanel() === 'receive' || activePanel() === 'adjust') {
     @if (activePanel(); as panel) {
     <div class="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closePanel()" (wheel)="$event.stopPropagation()">
-      <section class="max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-white p-5 shadow-2xl sm:rounded-3xl" [class.max-w-4xl]="panel === 'receive'" [class.max-w-xl]="panel === 'adjust'" (click)="$event.stopPropagation()">
-        <div class="mb-6 flex items-start justify-between gap-4">
+      <section class="inventory-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-white p-4 pt-3 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:rounded-3xl sm:p-5" [class.max-w-4xl]="panel === 'receive'" [class.max-w-xl]="panel === 'adjust'" (click)="$event.stopPropagation()">
+        <div class="mb-4 flex items-start justify-between gap-4">
           <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-(--color-brand)">{{ panel === 'receive' ? languageService.dictionary().inventory.receive : languageService.dictionary().inventory.adjust }}</p>
             <h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ panel === 'receive' ? languageService.dictionary().inventory.receiveTitle : languageService.dictionary().inventory.adjustTitle }}</h2>
@@ -522,14 +522,14 @@
             <div formArrayName="items" class="space-y-3 sm:col-span-2">
               <p class="text-sm font-bold text-(--color-text-secondary)">Các lô hàng / hạn sử dụng</p>
               @for (line of receiveLines.controls; track $index) {
-                <div [formGroupName]="$index" class="grid gap-3 rounded-2xl border border-black/10 bg-slate-50/60 p-4 sm:grid-cols-4 sm:gap-4">
+                <div [formGroupName]="$index" class="grid gap-2 rounded-2xl border border-black/10 bg-slate-50/60 p-3 sm:grid-cols-4 sm:gap-4 sm:p-4">
                   <div class="flex items-center justify-between sm:col-span-4"><p class="text-xs font-bold uppercase tracking-wide text-(--color-text-muted)">Lô hàng {{ $index + 1 }}</p>@if (receiveLines.length > 1) {<button type="button" class="rounded-lg px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50" (click)="removeReceiveLine($index)">Xóa lô</button>}</div>
-                  <label class="text-sm font-semibold text-(--color-text-secondary) sm:col-span-2">Vật phẩm<select class="gn-input mt-2" formControlName="itemId"><option value="">Chọn vật phẩm</option>@for (candidate of receivableItems(); track candidate.id) {<option [value]="candidate.id">{{ candidate.name }} · {{ candidate.sku }}</option>}</select></label>
-                  <label class="text-sm font-semibold text-(--color-text-secondary)">Số lượng<input class="gn-input mt-2" type="number" min="0.001" step="0.001" formControlName="quantity" /></label>
-                  <label class="text-sm font-semibold text-(--color-text-secondary)">Hạn sử dụng <span class="text-rose-600">*</span><input class="gn-input mt-2" type="date" formControlName="expiresAt" /></label>
-                  <label class="text-sm font-semibold text-(--color-text-secondary) sm:col-span-2">Mã lô riêng<input class="gn-input mt-2" placeholder="Để trống dùng mã lô chung" formControlName="batchCode" /></label>
-                  <label class="text-sm font-semibold text-(--color-text-secondary)">Ngày sản xuất<input class="gn-input mt-2" type="date" formControlName="producedAt" /></label>
-                  <label class="text-sm font-semibold text-(--color-text-secondary)">Giá nhập<input class="gn-input mt-2" type="number" min="0" step="0.01" formControlName="unitCost" /></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:col-span-2 sm:text-sm">Vật phẩm<select class="gn-input mt-1 sm:mt-2" formControlName="itemId"><option value="">Chọn vật phẩm</option>@for (candidate of receivableItems(); track candidate.id) {<option [value]="candidate.id">{{ candidate.name }} · {{ candidate.sku }}</option>}</select></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Số lượng<input class="gn-input mt-1 sm:mt-2" type="number" min="0.001" step="0.001" formControlName="quantity" /></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Hạn sử dụng <span class="text-rose-600">*</span><input class="gn-input mt-1 sm:mt-2" type="date" formControlName="expiresAt" /></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:col-span-2 sm:text-sm">Mã lô riêng<input class="gn-input mt-1 sm:mt-2" placeholder="Để trống dùng mã lô chung" formControlName="batchCode" /></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Ngày sản xuất<input class="gn-input mt-1 sm:mt-2" type="date" formControlName="producedAt" /></label>
+                  <label class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Giá nhập<input class="gn-input mt-1 sm:mt-2" type="number" min="0" step="0.01" formControlName="unitCost" /></label>
                 </div>
               }
               <button type="button" class="rounded-xl border border-(--color-brand)/30 px-4 py-2 text-sm font-semibold text-(--color-brand)" (click)="addReceiveLine()">+ Thêm lô / hạn sử dụng</button>

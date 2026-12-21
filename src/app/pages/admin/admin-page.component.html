@@ -1,57 +1,143 @@
-<main class="min-h-screen px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-  <div class="mx-auto max-w-6xl">
-    <header class="mb-8">
-      <p class="text-xs font-bold uppercase tracking-[0.25em] text-(--color-brand)">Admin Console</p>
-      <h1 class="mt-2 text-3xl font-bold tracking-tight text-(--color-text-primary) sm:text-4xl">Quản trị hệ thống</h1>
-      <p class="mt-2 max-w-2xl text-sm text-(--color-text-secondary)">
-        Quản lý quyền truy cập và các hoạt động vận hành của Golf-Note.
-      </p>
-    </header>
+<main class="min-h-dvh px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8">
+  <div class="mx-auto max-w-7xl">
+    <section class="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 px-5 py-7 text-white shadow-[0_24px_70px_rgba(15,23,42,0.22)] sm:px-8 sm:py-9">
+      <div class="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl"></div>
+      <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-sky-100 backdrop-blur">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            Golf Note · Admin Console
+          </div>
+          <p class="mt-5 text-sm font-medium text-slate-300">Trung tâm quản trị</p>
+          <h1 class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Tổng quan hệ thống</h1>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
+            Theo dõi hoạt động, tồn kho và các cảnh báo vận hành từ một nơi.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-300/15 text-sky-200">
+            <app-icon name="admin" [size]="20" />
+          </span>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Đăng nhập với</p>
+            <p class="mt-0.5 text-sm font-bold text-white">{{ auth.currentUser()?.fullName || "Administrator" }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <a routerLink="/admin/users" class="group rounded-3xl border border-white/70 bg-white/85 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl transition hover:-translate-y-1 hover:shadow-lg sm:p-6">
-        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-(--color-brand)">
-          <app-icon name="manager" [size]="23" />
-        </div>
-        <h2 class="mt-5 text-xl font-bold text-(--color-text-primary)">User Manager</h2>
-        <p class="mt-2 text-sm leading-6 text-(--color-text-secondary)">
-          Tài khoản, trạng thái đăng nhập, vai trò, mật khẩu và thiết bị được phép.
-        </p>
-        <span class="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--color-brand) px-4 text-sm font-bold text-white">
-          Mở User Manager <app-icon name="handover" [size]="16" />
-        </span>
-      </a>
-
-      <a routerLink="/admin/bookings" class="group rounded-3xl border border-white/70 bg-white/85 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl transition hover:-translate-y-1 hover:shadow-lg sm:p-6">
-        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
-          <app-icon name="booking" [size]="23" />
-        </div>
-        <h2 class="mt-5 text-xl font-bold text-(--color-text-primary)">Quản lý booking</h2>
-        <p class="mt-2 text-sm leading-6 text-(--color-text-secondary)">
-          Theo dõi booking theo ngày, cấu hình nhắc khách và dọn dữ liệu cũ.
-        </p>
-        <span class="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--color-brand) px-4 text-sm font-bold text-white">
-          Mở booking <app-icon name="handover" [size]="16" />
-        </span>
-      </a>
-
-      <section class="rounded-3xl border border-white/70 bg-white/85 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl sm:p-6">
-        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-          <app-icon name="sales" [size]="23" />
-        </div>
-        <h2 class="mt-5 text-xl font-bold text-(--color-text-primary)">Quản lý bán hàng</h2>
-        <p class="mt-2 text-sm leading-6 text-(--color-text-secondary)">
-          Mở bán nhanh hoặc tra cứu các giao dịch đã ghi nhận.
-        </p>
-        <div class="mt-5 flex flex-wrap gap-2">
-          <a routerLink="/sales/new" class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--color-brand) px-3 text-xs font-bold text-white">
-            <app-icon name="quick-sale" [size]="16" /> Bán nhanh
-          </a>
-          <a routerLink="/sales" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary)">
-            <app-icon name="report" [size]="16" /> Lịch sử Sale
-          </a>
-        </div>
+    @if (loading()) {
+      <section class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6" aria-busy="true">
+        @for (card of [1, 2, 3, 4, 5, 6]; track card) {
+          <div class="h-36 animate-pulse rounded-3xl bg-(--color-background-soft)"></div>
+        }
       </section>
+    } @else if (loadError()) {
+      <section class="mt-5 rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center">
+        <p class="text-sm font-bold text-rose-800">Chưa tải được số liệu quản trị</p>
+        <p class="mt-1 text-xs text-rose-700">Kiểm tra kết nối rồi thử tải lại.</p>
+        <button type="button" class="mt-4 min-h-10 rounded-xl bg-rose-700 px-4 text-sm font-bold text-white" (click)="loadMetrics()">Thử lại</button>
+      </section>
+    } @else if (metrics(); as stats) {
+      <section class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Tài khoản</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700"><app-icon name="user" [size]="18" /></span>
+          </div>
+          <p class="mt-4 text-2xl font-bold text-(--color-text-primary)">{{ stats.totalUsers }}</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">{{ stats.activeUsers }} đang hoạt động</p>
+        </article>
+
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Phiên đăng nhập</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><app-icon name="manager" [size]="18" /></span>
+          </div>
+          <p class="mt-4 text-2xl font-bold text-(--color-text-primary)">{{ stats.activeSessions }}</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">{{ stats.pendingDevices }} thiết bị chờ duyệt</p>
+        </article>
+
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Mặt hàng hoạt động</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><app-icon name="inventory" [size]="18" /></span>
+          </div>
+          <p class="mt-4 text-2xl font-bold text-(--color-text-primary)">{{ stats.activeItems }}</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">{{ stats.lowStockItems }} mặt hàng hết tồn</p>
+        </article>
+
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Doanh số hôm nay</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><app-icon name="sales" [size]="18" /></span>
+          </div>
+          <p class="mt-4 truncate text-xl font-bold text-(--color-text-primary)">{{ stats.salesTodayAmount | number: "1.0-0" }} ₫</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">{{ stats.salesTodayCount }} giao dịch</p>
+        </article>
+
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Booking hôm nay</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><app-icon name="booking" [size]="18" /></span>
+          </div>
+          <p class="mt-4 text-2xl font-bold text-(--color-text-primary)">{{ stats.bookingsTodayCount }}</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">Lịch đã xác nhận</p>
+        </article>
+
+        <article class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-(--color-text-secondary)">Cảnh báo HSD</p>
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><app-icon name="clock" [size]="18" /></span>
+          </div>
+          <p class="mt-4 text-2xl font-bold text-rose-700">{{ stats.expiredLots }}</p>
+          <p class="mt-1 text-[11px] text-(--color-text-muted)">{{ stats.expiringLots }} lô sắp hết hạn</p>
+        </article>
+      </section>
+    }
+
+    <section class="mt-8">
+      <div class="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-(--color-brand)">Quản lý</p>
+          <h2 class="mt-1 text-xl font-bold text-(--color-text-primary)">Thao tác nhanh</h2>
+        </div>
+        <span class="hidden text-xs text-(--color-text-muted) sm:inline">Các khu vực quản trị và vận hành</span>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <a routerLink="/admin/inventory" class="group rounded-3xl border border-black/5 bg-(--color-surface-soft) p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+          <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800"><app-icon name="inventory" [size]="21" /></span>
+          <h3 class="mt-4 font-bold text-(--color-text-primary)">Inventory Manager</h3>
+          <p class="mt-1 text-xs leading-5 text-(--color-text-secondary)">Theo dõi lô hàng, HSD và bản ghi cần rà soát.</p>
+          <span class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-(--color-brand)">Quản lý HSD <app-icon name="handover" [size]="14" /></span>
+        </a>
+
+        <a routerLink="/admin/users" class="group rounded-3xl border border-black/5 bg-(--color-surface-soft) p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+          <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-700"><app-icon name="manager" [size]="21" /></span>
+          <h3 class="mt-4 font-bold text-(--color-text-primary)">User Manager</h3>
+          <p class="mt-1 text-xs leading-5 text-(--color-text-secondary)">Tài khoản, vai trò, phiên đăng nhập và thiết bị.</p>
+          <span class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-(--color-brand)">Quản lý người dùng <app-icon name="handover" [size]="14" /></span>
+        </a>
+
+        <a routerLink="/admin/bookings" class="group rounded-3xl border border-black/5 bg-(--color-surface-soft) p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+          <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><app-icon name="booking" [size]="21" /></span>
+          <h3 class="mt-4 font-bold text-(--color-text-primary)">Quản lý booking</h3>
+          <p class="mt-1 text-xs leading-5 text-(--color-text-secondary)">Theo dõi lịch đặt sân và cấu hình vận hành.</p>
+          <span class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-(--color-brand)">Mở booking <app-icon name="handover" [size]="14" /></span>
+        </a>
+
+        <div class="rounded-3xl border border-black/5 bg-(--color-surface-soft) p-5 shadow-sm">
+          <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><app-icon name="sales" [size]="21" /></span>
+          <h3 class="mt-4 font-bold text-(--color-text-primary)">Bán hàng</h3>
+          <p class="mt-1 text-xs leading-5 text-(--color-text-secondary)">Tạo giao dịch hoặc tra cứu lịch sử bán hàng.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a routerLink="/sales/new" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-(--color-brand) px-3 text-xs font-bold text-white"><app-icon name="quick-sale" [size]="14" /> Bán hàng</a>
+            <a routerLink="/sales" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary)"><app-icon name="report" [size]="14" /> Lịch sử</a>
+          </div>
+        </div>
+      </div>
     </section>
 
     <footer class="mt-8 border-t border-black/5 pt-5 text-xs text-(--color-text-muted)">

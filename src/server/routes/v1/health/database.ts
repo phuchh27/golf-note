@@ -11,12 +11,22 @@ export default async function databaseHealth() {
       },
       {
         status: 503,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
       },
     );
   }
 
-  return Response.json({
-    status: 'ok',
-    database: 'connected',
-  });
+  return Response.json(
+    {
+      status: 'ok',
+      database: 'connected',
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    },
+  );
 }
