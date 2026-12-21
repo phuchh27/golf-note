@@ -1,4 +1,5 @@
-import { inject } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+import { inject, PLATFORM_ID } from "@angular/core";
 
 import { CanActivateFn, Router } from "@angular/router";
 
@@ -6,6 +7,10 @@ import { AuthService } from "./auth.service";
 import { USER_ROLES } from "./auth.types";
 
 export const authGuard: CanActivateFn = async () => {
+  if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+    return false;
+  }
+
   const authService = inject(AuthService);
 
   const router = inject(Router);
@@ -32,6 +37,10 @@ export const authGuard: CanActivateFn = async () => {
 };
 
 export const adminGuard: CanActivateFn = async () => {
+  if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+    return false;
+  }
+
   const authService = inject(AuthService);
 
   const router = inject(Router);

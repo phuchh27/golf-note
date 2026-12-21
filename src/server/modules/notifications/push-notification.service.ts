@@ -130,6 +130,10 @@ async function sendPush(
             },
           },
           payload,
+          {
+            TTL: 60 * 60 * 24,
+            urgency: "high",
+          },
         );
       } catch (error) {
         const statusCode =

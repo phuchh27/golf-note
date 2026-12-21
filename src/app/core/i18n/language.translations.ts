@@ -4,6 +4,7 @@ export const LANGUAGE_TRANSLATIONS: Record<LanguageCode, LanguageDictionary> = {
   en: {
     common: {
       profile: "Profile",
+      dashboardLoading: "Loading your home...",
       language: "Language",
       appearance: "Appearance",
       notifications: "Notifications",
@@ -366,6 +367,7 @@ export const LANGUAGE_TRANSLATIONS: Record<LanguageCode, LanguageDictionary> = {
   vi: {
     common: {
       profile: "Hồ sơ",
+      dashboardLoading: "Đang tải trang chủ...",
       language: "Ngôn ngữ",
       appearance: "Giao diện",
       notifications: "Thông báo",

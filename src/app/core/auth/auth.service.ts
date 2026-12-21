@@ -83,7 +83,6 @@ export class AuthService {
             error,
           );
         }
-
         this._currentUser.set(null);
       } finally {
         this._isInitialized.set(true);

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../core/database/prisma.client", () => ({
   prisma: {
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     item: {
       findUnique: vi.fn(),
     },
@@ -39,6 +40,7 @@ import { StockService } from "../modules/inventory/stock/stock.service";
 describe("StockService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
     vi.mocked(prisma.$transaction).mockImplementation(async (callback: any) =>
       callback(prisma),
     );

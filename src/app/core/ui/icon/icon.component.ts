@@ -39,9 +39,12 @@ import {
   lucideTriangleAlert,
   lucideHistory,
   lucideRefreshCw,
+  lucideUndo2,
   lucideHandCoins,
   lucidePencil,
   lucideSlidersHorizontal,
+  lucideDoorOpen,
+  lucideUsersRound,
 } from "@ng-icons/lucide";
 
 import { IconName } from "./icon.types";
@@ -84,9 +87,12 @@ import { IconName } from "./icon.types";
       lucideTriangleAlert,
       lucideHistory,
       lucideRefreshCw,
+      lucideUndo2,
       lucideHandCoins,
       lucidePencil,
       lucideSlidersHorizontal,
+      lucideDoorOpen,
+      lucideUsersRound,
     }),
   ],
 
@@ -256,6 +262,11 @@ const ICON_MAP: Record<IconName, string> = {
   damage: "lucideTriangleAlert",
   history: "lucideHistory",
   refresh: "lucideRefreshCw",
+  undo: "lucideUndo2",
+  sun: "lucideSun",
+  moon: "lucideMoon",
+  door: "lucideDoorOpen",
+  guests: "lucideUsersRound",
   loan: "lucideHandCoins",
   edit: "lucidePencil",
   adjust: "lucideSlidersHorizontal",

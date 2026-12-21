@@ -535,6 +535,12 @@ export default class InventoryReportsPage implements OnInit {
       : schedule.labelEn;
   }
 
+  isNightShift(code: string, label: string): boolean {
+    const schedule = this.schedules().find((entry) => entry.code === code);
+    const value = `${code} ${schedule?.labelVi ?? ""} ${schedule?.labelEn ?? ""} ${label}`.toUpperCase();
+    return /NIGHT|EVENING|TỐI|ĐÊM/.test(value);
+  }
+
   quantity(value: number | string | null | undefined): number {
     return Number(value ?? 0);
   }

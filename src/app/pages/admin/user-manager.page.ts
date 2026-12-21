@@ -252,6 +252,31 @@ export default class UserManagerPage {
     }
   }
 
+  async deleteDevice(user: ManagedUser, device: ManagedDevice): Promise<void> {
+    const confirmed = window.confirm(
+      `Xóa thiết bị "${device.label}" của ${user.username}? Các phiên đăng nhập gắn với thiết bị này sẽ bị đăng xuất; lần đăng nhập sau cần được admin duyệt lại.`,
+    );
+    if (!confirmed) return;
+
+    this.busy.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.http.delete<{ deletedSessions: number }>(
+          `/api/v1/admin/users/${encodeURIComponent(user.id)}/devices/${encodeURIComponent(device.id)}`,
+        ),
+      );
+      this.toast.success(
+        `Đã xóa thiết bị và đăng xuất ${result.deletedSessions} phiên.`,
+      );
+      await this.loadUsers();
+    } catch (error) {
+      console.error("[UserManagerPage] Failed to delete device", error);
+      this.toast.error(this.errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   roleDraftChanged(user: ManagedUser): boolean {
     const current = user.roles.map((role) => role.code).sort().join(",");
     const draft = [...(this.roleDrafts()[user.id] ?? [])].sort().join(",");

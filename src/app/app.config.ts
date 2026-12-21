@@ -27,7 +27,6 @@ export const appRoutes: Routes = [
     path: "",
     loadComponent: () =>
       import("./pages/index/index.page").then((m) => m.default),
-    canActivate: [authGuard],
   },
   {
     path: "admin/bookings",
@@ -57,6 +56,12 @@ export const appRoutes: Routes = [
     path: "admin/users",
     loadComponent: () =>
       import("./pages/admin/user-manager.page").then((m) => m.default),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
+    path: "admin/inventory",
+    loadComponent: () =>
+      import("./pages/admin/inventory-manager.page").then((m) => m.default),
     canActivate: [authGuard, adminGuard],
   },
   {

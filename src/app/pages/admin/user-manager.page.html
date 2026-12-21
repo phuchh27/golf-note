@@ -246,6 +246,9 @@
                               @if (device.status !== "REVOKED") {
                                 <button type="button" class="min-h-9 flex-1 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50 sm:flex-none" [disabled]="busy()" (click)="updateDevice(user, device, 'revoke')">Thu hồi</button>
                               }
+                              <button type="button" class="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50 sm:flex-none" [disabled]="busy()" [attr.aria-label]="'Xóa thiết bị ' + device.label" (click)="deleteDevice(user, device)">
+                                <app-icon name="trash" [size]="14" /> Xóa
+                              </button>
                             </div>
                           </li>
                         }

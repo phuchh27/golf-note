@@ -99,6 +99,10 @@ describe("push notification service", () => {
         body: "Clean posters · Clubhouse",
         url: "/handover/task-1",
       }),
+      {
+        TTL: 60 * 60 * 24,
+        urgency: "high",
+      },
     );
   });
 

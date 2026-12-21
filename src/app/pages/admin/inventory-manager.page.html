@@ -1,0 +1,214 @@
+<main class="min-h-dvh px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8">
+  <div class="mx-auto max-w-7xl">
+    <header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <a routerLink="/admin" class="inline-flex items-center gap-2 text-xs font-semibold text-(--color-text-muted) hover:text-(--color-brand)">
+          <app-icon name="handover" [size]="15" /> Quản trị
+        </a>
+        <p class="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-(--color-brand)">Inventory Manager</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight text-(--color-text-primary) sm:text-4xl">Quản lý hạn sử dụng</h1>
+        <p class="mt-2 max-w-2xl text-sm text-(--color-text-secondary)">
+          Xem và điều chỉnh tồn theo từng sản phẩm, HSD. Mọi thay đổi được ghi nhận vào lịch sử kho.
+        </p>
+      </div>
+      <a routerLink="/inventory" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-black/10 bg-(--color-surface-soft) px-4 text-sm font-semibold text-(--color-text-secondary) hover:border-(--color-brand) hover:text-(--color-brand)">
+        <app-icon name="inventory" [size]="17" /> Mở kho
+      </a>
+    </header>
+
+    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <article class="rounded-2xl border border-black/5 bg-(--color-surface-soft) p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-(--color-text-secondary) sm:text-sm">Nhóm sản phẩm · HSD</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--color-brand-light) text-(--color-brand)"><app-icon name="inventory" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-(--color-text-primary)">{{ summary().total }}</p>
+      </article>
+      <article class="rounded-2xl border border-rose-200/70 bg-rose-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-rose-800 sm:text-sm">HSD hết hạn còn tồn</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-rose-700"><app-icon name="clock" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-rose-700">{{ summary().expired }}</p>
+      </article>
+      <article class="rounded-2xl border border-amber-200/70 bg-amber-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-amber-900 sm:text-sm">Sắp hết hạn · 30 ngày</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-amber-700"><app-icon name="clock" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-amber-800">{{ summary().upcoming }}</p>
+      </article>
+      <article class="rounded-2xl border border-violet-200/70 bg-violet-50/80 p-4 shadow-sm sm:rounded-3xl sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-violet-900 sm:text-sm">Không có vật phẩm</p>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-violet-700"><app-icon name="history" [size]="18" /></span>
+        </div>
+        <p class="mt-3 text-2xl font-bold text-violet-800">{{ summary().orphaned }}</p>
+      </article>
+    </section>
+
+    <section class="overflow-hidden rounded-3xl border border-black/5 bg-(--color-surface-soft) shadow-[0_20px_60px_rgba(15,23,42,0.06)] backdrop-blur-xl">
+      <header class="border-b border-black/5 p-4 sm:p-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-(--color-text-primary)">Danh sách theo sản phẩm</h2>
+            <p class="mt-1 text-xs text-(--color-text-secondary)">Tồn của các lô cùng ngày HSD được cộng lại.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'ALL'" [class.text-white]="filter() === 'ALL'" [class.bg-(--color-background-soft)]="filter() !== 'ALL'" [class.text-(--color-text-secondary)]="filter() !== 'ALL'" (click)="setFilter('ALL')">Tất cả</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'UPCOMING'" [class.text-white]="filter() === 'UPCOMING'" [class.bg-(--color-background-soft)]="filter() !== 'UPCOMING'" [class.text-(--color-text-secondary)]="filter() !== 'UPCOMING'" (click)="setFilter('UPCOMING')">Sắp hết hạn</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'EXPIRED'" [class.text-white]="filter() === 'EXPIRED'" [class.bg-(--color-background-soft)]="filter() !== 'EXPIRED'" [class.text-(--color-text-secondary)]="filter() !== 'EXPIRED'" (click)="setFilter('EXPIRED')">Đã hết hạn</button>
+            <button type="button" class="min-h-10 rounded-xl px-3 text-xs font-bold transition" [class.bg-(--color-brand)]="filter() === 'ORPHAN'" [class.text-white]="filter() === 'ORPHAN'" [class.bg-(--color-background-soft)]="filter() !== 'ORPHAN'" [class.text-(--color-text-secondary)]="filter() !== 'ORPHAN'" (click)="setFilter('ORPHAN')">Không có vật phẩm</button>
+          </div>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <div class="space-y-3 p-4 sm:p-5" aria-busy="true">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="h-28 animate-pulse rounded-2xl bg-(--color-background-soft)"></div>
+          }
+        </div>
+      } @else if (items().length === 0) {
+        <div class="p-12 text-center">
+          <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-(--color-background-soft) text-(--color-text-muted)"><app-icon name="inventory" [size]="22" /></span>
+          <p class="mt-4 text-sm font-bold text-(--color-text-primary)">Không có bản ghi HSD</p>
+          <p class="mt-1 text-xs text-(--color-text-secondary)">
+            {{ filter() === "ORPHAN" ? "Không tìm thấy HSD mồ côi. Quan hệ dữ liệu kho cũng ngăn tạo bản ghi thiếu vật phẩm." : "Chưa có lô hàng phù hợp với bộ lọc này." }}
+          </p>
+        </div>
+      } @else {
+        <div class="space-y-3 p-3 sm:p-5">
+          @for (product of products(); track product.itemId) {
+            <article class="overflow-hidden rounded-2xl border border-black/5 bg-(--color-background-soft)">
+              <header class="flex flex-col gap-3 border-b border-black/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--color-brand-light) text-(--color-brand)">
+                    <app-icon name="inventory" [size]="18" />
+                  </span>
+                  <div class="min-w-0">
+                    <h3 class="truncate text-sm font-bold text-(--color-text-primary)">
+                      {{ product.itemName || "Không có vật phẩm liên kết" }}
+                    </h3>
+                    <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-(--color-text-secondary)">
+                      <span>{{ product.sku || "Không có SKU" }}</span>
+                      <span>{{ product.categoryName || "Chưa phân loại" }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 sm:justify-end">
+                  <span class="text-xs text-(--color-text-secondary)">{{ product.expiries.length }} HSD</span>
+                  <div class="text-right">
+                    <p class="text-[10px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Tổng tồn theo HSD</p>
+                    <p class="mt-1 text-sm font-bold text-(--color-text-primary)">{{ product.quantity | number: "1.0-3" }}</p>
+                  </div>
+                  <button type="button" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--color-brand)/20 bg-(--color-brand-light) text-(--color-brand) transition hover:border-(--color-brand) disabled:opacity-50"
+                    aria-label="Thêm HSD"
+                    title="Thêm HSD"
+                    [disabled]="busyId() !== null"
+                    (click)="openAddExpiry(product.itemId)">
+                    <app-icon name="plus" [size]="17" />
+                  </button>
+                </div>
+              </header>
+
+              @if (addingExpiryItemId() === product.itemId) {
+                <form class="grid grid-cols-2 items-end gap-3 border-b border-black/5 bg-white/50 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto]" (ngSubmit)="addExpiry(product.itemId)">
+                  <label class="col-span-2 min-w-0 text-xs font-semibold text-(--color-text-secondary) sm:col-span-1">
+                    Ngày HSD
+                    <input type="date" name="newExpiryDate" required class="mt-1 min-h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm text-(--color-text-primary) outline-none focus:border-(--color-brand)"
+                      [ngModel]="newExpiryDate()" (ngModelChange)="newExpiryDate.set($event)" />
+                  </label>
+                  <label class="min-w-0 text-xs font-semibold text-(--color-text-secondary)">
+                    Số lượng
+                    <input type="number" name="newExpiryQuantity" required min="0.001" max="999999999.999" step="0.001" inputmode="decimal" class="mt-1 min-h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm text-(--color-text-primary) outline-none focus:border-(--color-brand)"
+                      [ngModel]="newExpiryQuantity()" (ngModelChange)="newExpiryQuantity.set($event)" />
+                  </label>
+                  <div class="col-span-2 flex justify-end gap-2 sm:col-span-1">
+                    <button type="button" class="min-h-10 rounded-xl border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-50"
+                      [disabled]="busyId() !== null" (click)="cancelAddExpiry()">Hủy</button>
+                    <button type="submit" class="min-h-10 rounded-xl bg-(--color-brand) px-4 text-xs font-bold text-white disabled:opacity-50"
+                      [disabled]="busyId() !== null">{{ busyId() ? "Đang lưu..." : "Thêm" }}</button>
+                  </div>
+                </form>
+              }
+
+              <div class="divide-y divide-black/5">
+                @for (expiry of product.expiries; track expiryKey(expiry)) {
+                  <div class="relative overflow-hidden sm:flex sm:items-center">
+                    @if (editingExpiryKey() === expiryKey(expiry)) {
+                      <form class="relative z-10 flex min-h-14 w-full flex-wrap items-center gap-2 bg-(--color-background-soft) px-4 py-3 sm:flex-nowrap sm:px-5"
+                        (ngSubmit)="saveExpiryQuantity(expiry)">
+                        <span class="shrink-0 text-sm font-bold text-(--color-text-primary)">{{ expiry.expiryDate | date: "dd/MM/yyyy" : "UTC" }}</span>
+                        <label class="flex items-center gap-2 text-xs font-semibold text-(--color-text-secondary)">
+                          Tồn
+                          <input type="number" name="expiryQuantity" required min="0" max="999999999.999" step="0.001" inputmode="decimal"
+                            class="min-h-9 w-24 rounded-lg border border-black/10 bg-white px-2 text-sm text-(--color-text-primary) outline-none focus:border-(--color-brand)"
+                            [ngModel]="expiryQuantityDraft()" (ngModelChange)="expiryQuantityDraft.set($event)" />
+                        </label>
+                        <span class="min-w-0 flex-1 text-[10px] text-(--color-text-muted)">Có thể giảm tối đa phần chưa được mượn.</span>
+                        <div class="ml-auto flex shrink-0 gap-2">
+                          <button type="button" class="min-h-9 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-50"
+                            [disabled]="busyId() !== null" (click)="cancelExpiryEdit()">Hủy</button>
+                          <button type="submit" class="min-h-9 rounded-lg bg-(--color-brand) px-3 text-xs font-bold text-white disabled:opacity-50"
+                            [disabled]="busyId() !== null">{{ busyId() === expiryKey(expiry) ? "Lưu..." : "Lưu" }}</button>
+                        </div>
+                      </form>
+                    } @else {
+                      <div class="relative z-10 flex min-h-12 w-full items-center gap-3 bg-(--color-background-soft) px-4 py-3 transition-transform duration-200 ease-out touch-pan-y select-none sm:flex-1 sm:px-5 sm:py-4"
+                        [style.transform]="revealedExpiryKey() === expiryKey(expiry) ? 'translateX(-4rem)' : 'translateX(0)'"
+                        (pointerdown)="startExpirySwipe($event, expiry)"
+                        (pointerup)="endExpirySwipe($event, expiry)"
+                        (pointercancel)="cancelExpirySwipe()">
+                        <span class="shrink-0 text-sm font-bold"
+                          [class.text-rose-700]="expiry.status === 'EXPIRED'"
+                          [class.text-amber-800]="expiry.status === 'UPCOMING'"
+                          [class.text-(--color-text-primary)]="expiry.status === 'OK' || expiry.status === 'ORPHAN'">
+                          {{ expiry.expiryDate | date: "dd/MM/yyyy" : "UTC" }}
+                        </span>
+                        <span class="shrink-0 text-xs text-(--color-text-secondary)">
+                          Tồn <strong class="font-bold text-(--color-text-primary)">{{ expiry.quantity | number: "1.0-3" }}</strong>
+                        </span>
+                        <span class="shrink-0 text-xs text-(--color-text-secondary)">{{ expiry.lotCount }} lô</span>
+                        @if (expiry.borrowedQuantity > 0) {
+                          <span class="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-900">
+                            Mượn {{ expiry.borrowedQuantity | number: "1.0-3" }}
+                          </span>
+                        }
+                        <button type="button" class="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white text-(--color-text-secondary) transition hover:border-(--color-brand) hover:text-(--color-brand) disabled:opacity-50"
+                          aria-label="Sửa số lượng HSD"
+                          title="Sửa số lượng"
+                          [disabled]="busyId() !== null"
+                          (click)="openExpiryEditor(expiry)">
+                          <app-icon name="edit" [size]="15" />
+                        </button>
+                      </div>
+
+                      <button type="button" class="absolute inset-y-0 right-0 z-0 flex w-16 items-center justify-center bg-rose-100 text-rose-700 transition hover:bg-rose-200 disabled:cursor-not-allowed disabled:opacity-50 sm:static sm:z-auto sm:mr-4 sm:h-10 sm:w-10 sm:shrink-0 sm:rounded-xl sm:border sm:border-rose-200 sm:bg-rose-50"
+                        [attr.aria-label]="expiry.quantity > 0 ? 'Hủy tồn và gỡ HSD' : 'Gỡ HSD'"
+                        [attr.title]="busyId() === expiryKey(expiry) ? 'Đang xử lý...' : expiry.quantity > 0 ? 'Hủy tồn và gỡ HSD' : 'Gỡ HSD'"
+                        [disabled]="busyId() !== null || expiry.borrowedQuantity > 0"
+                        (click)="deleteExpiry(expiry)">
+                        <app-icon name="trash" [size]="17" />
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      @if (!loading() && totalItems() > 0) {
+        <footer class="flex flex-col gap-3 border-t border-black/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p class="text-xs text-(--color-text-secondary)">{{ totalItems() }} sản phẩm · Trang {{ page() }} / {{ totalPages() }}</p>
+          <div class="flex gap-2">
+            <button type="button" class="min-h-9 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-40" [disabled]="page() <= 1" (click)="changePage(page() - 1)">Trước</button>
+            <button type="button" class="min-h-9 rounded-lg border border-black/10 px-3 text-xs font-bold text-(--color-text-secondary) disabled:opacity-40" [disabled]="page() >= totalPages()" (click)="changePage(page() + 1)">Sau</button>
+          </div>
+        </footer>
+      }
+    </section>
+  </div>
+</main>

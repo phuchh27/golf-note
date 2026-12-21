@@ -10,43 +10,50 @@
     </button>
   </header>
 
-  <section class="mb-6 rounded-3xl border border-white/70 bg-white/80 p-5 shadow-(--shadow-lg) backdrop-blur-2xl sm:p-6">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <section class="mb-6 rounded-3xl border border-white/70 bg-white/80 p-4 shadow-(--shadow-lg) backdrop-blur-2xl sm:p-5">
+    <div class="mb-4 flex items-start justify-between gap-3">
       <div>
-        <h2 class="text-xl font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.createTitle }}</h2>
-        <p class="mt-1 text-sm text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.createHint }}</p>
+        <h2 class="text-lg font-bold text-(--color-text-primary) sm:text-xl">{{ languageService.dictionary().inventoryReports.createTitle }}</h2>
+        <p class="mt-1 text-xs text-(--color-text-secondary) sm:text-sm">{{ languageService.dictionary().inventoryReports.createHint }}</p>
       </div>
-      <span class="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">{{ languageService.dictionary().inventoryReports.snapshotHint }}</span>
     </div>
-    <form class="grid gap-4 md:grid-cols-[1fr_1fr_2fr_auto] md:items-end" (ngSubmit)="createReport()">
-      <label class="text-sm font-semibold text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.reportDate }}
-        <input class="gn-input mt-2" type="date" name="reportDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" required />
+    <form class="grid gap-3 sm:grid-cols-[12rem_1fr]" (ngSubmit)="createReport()">
+      <label class="text-xs font-semibold text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.reportDate }}
+        <input class="gn-input mt-1" type="date" name="reportDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" required />
       </label>
-      <label class="text-sm font-semibold text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.shift }}
-        <select class="gn-input mt-2" name="shift" [ngModel]="selectedShift()" (ngModelChange)="selectedShift.set($event)" required>
+      <div class="text-xs font-semibold text-(--color-text-secondary)">
+        {{ languageService.dictionary().inventoryReports.shift }}
+        <div class="mt-1 grid grid-cols-2 gap-2">
           @for (schedule of schedules(); track schedule.code) {
-            <option [value]="schedule.code">{{ languageService.language() === 'vi' ? schedule.labelVi : schedule.labelEn }} ({{ formatShiftTime(schedule.startMinute) }}–{{ formatShiftTime(schedule.endMinute) }})</option>
+            <button type="button" class="flex min-h-14 items-center gap-3 rounded-2xl border px-3 text-left transition" [class.border-amber-300]="selectedShift() === schedule.code && !isNightShift(schedule.code, schedule.labelVi)" [class.bg-amber-50]="selectedShift() === schedule.code && !isNightShift(schedule.code, schedule.labelVi)" [class.text-amber-800]="!isNightShift(schedule.code, schedule.labelVi)" [class.border-sky-300]="selectedShift() === schedule.code && isNightShift(schedule.code, schedule.labelVi)" [class.bg-sky-50]="selectedShift() === schedule.code && isNightShift(schedule.code, schedule.labelVi)" [class.text-sky-800]="isNightShift(schedule.code, schedule.labelVi)" [class.border-black/10]="selectedShift() !== schedule.code" (click)="selectedShift.set(schedule.code)">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" [class.bg-amber-100]="!isNightShift(schedule.code, schedule.labelVi)" [class.bg-sky-100]="isNightShift(schedule.code, schedule.labelVi)">
+                <app-icon [name]="isNightShift(schedule.code, schedule.labelVi) ? 'moon' : 'sun'" [size]="18" />
+              </span>
+              <span class="text-sm font-bold">{{ languageService.language() === 'vi' ? schedule.labelVi : schedule.labelEn }}</span>
+            </button>
           }
-        </select>
+        </div>
+      </div>
+      <label class="text-xs font-semibold text-(--color-text-secondary) sm:col-span-2">{{ languageService.dictionary().inventoryReports.note }}
+        <input class="gn-input mt-1" name="note" [placeholder]="languageService.dictionary().inventoryReports.notePlaceholder" [ngModel]="note()" (ngModelChange)="note.set($event)" />
       </label>
-      <label class="text-sm font-semibold text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.note }}
-        <input class="gn-input mt-2" name="note" [placeholder]="languageService.dictionary().inventoryReports.notePlaceholder" [ngModel]="note()" (ngModelChange)="note.set($event)" />
-      </label>
-      <button type="submit" class="gn-button-primary inline-flex min-h-12 items-center justify-center gap-2 px-5" [disabled]="isSaving() || schedules().length === 0">
-        <app-icon name="plus" [size]="17" />{{ isSaving() ? languageService.dictionary().inventoryReports.saving : languageService.dictionary().inventoryReports.createReport }}
-      </button>
+      <div class="sm:col-span-2">
+        <button type="submit" class="gn-button-primary inline-flex min-h-12 w-full items-center justify-center gap-2 px-5" [disabled]="isSaving() || schedules().length === 0">
+          <app-icon name="plus" [size]="17" />{{ isSaving() ? languageService.dictionary().inventoryReports.saving : languageService.dictionary().inventoryReports.createReport }}
+        </button>
+      </div>
     </form>
   </section>
 
-  <section class="overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-(--shadow-lg)">
+  <section class="report-calendar overflow-hidden rounded-3xl border border-white/70 bg-white/65 shadow-(--shadow-lg) backdrop-blur-xl">
     <header class="flex items-center justify-between border-b border-black/5 p-5 sm:p-6">
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-(--color-brand)">{{ languageService.dictionary().inventoryReports.calendar }}</p>
         <h2 class="mt-1 text-xl font-bold text-(--color-text-primary)">{{ selectedMonth() }}</h2>
       </div>
       <div class="flex gap-2">
-        <button type="button" class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--color-brand) px-3 text-xs font-semibold text-white hover:opacity-90 sm:px-4 sm:text-sm" (click)="openMonthlySummary()" [disabled]="isMonthlyLoading()">
-          <app-icon name="report" [size]="16" />{{ isMonthlyLoading() ? languageService.dictionary().inventoryReports.loading : languageService.dictionary().inventoryReports.monthlySummary }}
+        <button type="button" class="inline-flex min-h-10 items-center gap-2 rounded-full border border-(--color-brand)/15 bg-(--color-brand-light) px-3 text-xs font-bold text-(--color-brand) shadow-sm backdrop-blur sm:px-4 sm:text-sm" (click)="openMonthlySummary()" [disabled]="isMonthlyLoading()">
+          <app-icon name="report" [size]="16" /><span class="hidden sm:inline">{{ isMonthlyLoading() ? languageService.dictionary().inventoryReports.loading : languageService.dictionary().inventoryReports.monthlySummary }}</span><span class="sm:hidden">Tháng</span>
         </button>
         <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-black/10 bg-white text-xl hover:border-(--color-brand)" [attr.aria-label]="languageService.dictionary().inventoryReports.previousMonth" [title]="languageService.dictionary().inventoryReports.previousMonth" (click)="moveMonth(-1)">‹</button>
         <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-black/10 bg-white text-xl hover:border-(--color-brand)" [attr.aria-label]="languageService.dictionary().inventoryReports.nextMonth" [title]="languageService.dictionary().inventoryReports.nextMonth" (click)="moveMonth(1)">›</button>
@@ -68,13 +75,10 @@
                 <button type="button" class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-(--color-text-secondary) hover:bg-(--color-brand-light) hover:text-(--color-brand)" (click)="selectedDate.set(selectedMonth() + '-' + (day < 10 ? '0' : '') + day)">{{ day }}</button>
                 @if (reportsForDay(day).length) { <span class="hidden text-[10px] text-(--color-text-muted) sm:inline">{{ reportsForDay(day).length }}/{{ schedules().length }}</span> }
               </div>
-              <div class="space-y-1">
+              <div class="flex flex-wrap justify-center gap-1.5">
                 @for (report of reportsForDay(day); track report.id) {
-                  <button type="button" class="block w-full rounded-lg border border-emerald-200 bg-emerald-50 px-1.5 py-1 text-left text-[10px] leading-tight text-emerald-800 transition hover:border-emerald-400 sm:px-2 sm:text-xs" (click)="openReport(report)">
-                    <span class="block truncate font-bold">{{ shiftName(report.shiftCode, report.shiftLabel) }}</span>
-                    <span class="hidden truncate sm:block">{{ report.creatorName }} · {{ report.createdAt | date: 'HH:mm' }}</span>
-                    @if ((report.changedItemCount ?? 0) > 0) { <span class="block truncate text-amber-800">{{ report.changedItemCount }} {{ languageService.dictionary().inventoryReports.changedItems }}</span> }
-                    @if (report.note) { <span class="block truncate italic">{{ report.note }}</span> }
+                  <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:shadow-md" [class.border-amber-300]="!isNightShift(report.shiftCode, report.shiftLabel)" [class.bg-amber-100]="!isNightShift(report.shiftCode, report.shiftLabel)" [class.text-amber-800]="!isNightShift(report.shiftCode, report.shiftLabel)" [class.border-sky-300]="isNightShift(report.shiftCode, report.shiftLabel)" [class.bg-sky-100]="isNightShift(report.shiftCode, report.shiftLabel)" [class.text-sky-800]="isNightShift(report.shiftCode, report.shiftLabel)" [attr.aria-label]="shiftName(report.shiftCode, report.shiftLabel)" [attr.title]="shiftName(report.shiftCode, report.shiftLabel) + ' · ' + (report.creatorName)" (click)="openReport(report)">
+                    <app-icon [name]="isNightShift(report.shiftCode, report.shiftLabel) ? 'moon' : 'sun'" [size]="17" />
                   </button>
                 }
               </div>
@@ -89,9 +93,23 @@
     </div>
   </section>
 
-  @if (monthlySummary(); as summary) {
-    <section class="mt-7 overflow-hidden rounded-3xl border border-white/70 bg-white/90 shadow-(--shadow-lg)">
-      <header class="flex flex-col gap-4 border-b border-black/5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+  @if (isMonthlyLoading()) {
+    <div class="fixed inset-0 z-70 flex items-end justify-center overflow-hidden bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closeMonthlySummary()">
+      <section class="report-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-white/95 p-5 shadow-2xl sm:max-h-[calc(100vh-2.5rem)] sm:max-w-4xl sm:rounded-3xl" (click)="$event.stopPropagation()">
+        <div class="mx-auto mb-5 h-1 w-10 rounded-full bg-slate-300"></div>
+        <div class="mb-5 h-8 w-52 animate-pulse rounded-lg bg-slate-100"></div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div class="h-24 animate-pulse rounded-2xl bg-slate-100"></div>
+          <div class="h-24 animate-pulse rounded-2xl bg-slate-100"></div>
+          <div class="h-24 animate-pulse rounded-2xl bg-slate-100"></div>
+        </div>
+        <p class="mt-5 text-center text-sm font-medium text-(--color-text-secondary)">Đang tổng hợp báo cáo tháng...</p>
+      </section>
+    </div>
+  } @else if (monthlySummary(); as summary) {
+    <div class="fixed inset-0 z-70 flex items-end justify-center overflow-hidden bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closeMonthlySummary()">
+    <section class="report-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-white/95 shadow-2xl sm:max-h-[calc(100vh-2.5rem)] sm:max-w-6xl sm:rounded-3xl" (click)="$event.stopPropagation()">
+      <header class="sticky top-0 z-10 flex flex-col gap-4 border-b border-black/5 bg-white/95 p-4 backdrop-blur sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-(--color-brand)">{{ languageService.dictionary().inventoryReports.monthlySummary }}</p>
           <h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.monthlyTitle }} · {{ summary.month }}</h2>
@@ -197,11 +215,13 @@
         </section>
       </div>
     </section>
+    </div>
   }
 
   @if (selectedReport(); as report) {
-    <section class="mt-7 overflow-hidden rounded-3xl border border-white/70 bg-white/90 shadow-(--shadow-lg)">
-      <header class="flex flex-col gap-4 border-b border-black/5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+    <div class="fixed inset-0 z-70 flex items-end justify-center overflow-hidden bg-slate-950/25 p-0 backdrop-blur-sm sm:items-center sm:p-5" (click)="closeReport()">
+    <section class="report-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-white/95 shadow-2xl sm:max-h-[calc(100vh-2.5rem)] sm:max-w-6xl sm:rounded-3xl" (click)="$event.stopPropagation()">
+      <header class="sticky top-0 z-10 flex flex-col gap-4 border-b border-black/5 bg-white/95 p-4 backdrop-blur sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-(--color-brand)">{{ languageService.dictionary().inventoryReports.reportInfo }}</p>
           <h2 class="mt-2 text-2xl font-bold text-(--color-text-primary)">{{ shiftName(report.shiftCode, report.shiftLabel) }} · {{ report.reportDate | date: 'dd/MM/yyyy' }}</h2>
@@ -218,7 +238,19 @@
       </header>
       <p class="px-5 pt-3 text-xs text-(--color-text-muted) sm:px-6">{{ languageService.dictionary().inventoryReports.saveImageInstructions }}</p>
       @if (isDetailLoading()) {
-        <div class="p-12 text-center text-sm text-(--color-text-secondary)">{{ languageService.dictionary().inventoryReports.loadingDetail }}</div>
+        <div class="p-6">
+          <div class="mb-4 flex items-center gap-3 rounded-2xl bg-(--color-background-soft) p-4">
+            <span class="h-5 w-5 animate-spin rounded-full border-2 border-(--color-brand)/20 border-t-(--color-brand)"></span>
+            <div>
+              <p class="text-sm font-bold text-(--color-text-primary)">{{ languageService.dictionary().inventoryReports.loadingDetail }}</p>
+              <p class="mt-1 text-xs text-(--color-text-muted)">Đang tải dữ liệu ca và tạo bản xem lại...</p>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div class="h-20 animate-pulse rounded-2xl bg-slate-100"></div>
+            <div class="h-32 animate-pulse rounded-2xl bg-slate-100"></div>
+          </div>
+        </div>
       } @else {
         <div class="space-y-8 p-5 sm:p-6">
           <section>
@@ -272,5 +304,6 @@
         </div>
       }
     </section>
+    </div>
   }
 </main>

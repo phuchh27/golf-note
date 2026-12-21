@@ -58,8 +58,10 @@ export default class SalePage implements OnInit {
   readonly roomNumber = signal("");
   readonly customerName = signal("");
   readonly note = signal("");
+  readonly soldAt = signal(this.nowLocal());
   readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
+  readonly saleCartOpen = signal(false);
 
   async ngOnInit(): Promise<void> {
     await this.loadItems();
@@ -196,7 +198,7 @@ export default class SalePage implements OnInit {
     return this.cart().find((line) => line.item.id === itemId)?.quantity ?? 0;
   }
 
-  addItem(item: SaleItemOption): void {
+  addItem(item: SaleItemOption, event?: Event): void {
     const existing = this.cart().find((line) => line.item.id === item.id);
     const available = existing
       ? this.lineAvailability(existing)
@@ -208,10 +210,73 @@ export default class SalePage implements OnInit {
 
     if (existing) {
       this.setQuantity(item.id, existing.quantity + 1);
+      this.animateItemToCart(item, event);
       return;
     }
 
     this.cart.update((lines) => [...lines, { item, quantity: 1 }]);
+    this.animateItemToCart(item, event);
+  }
+
+  private animateItemToCart(item: SaleItemOption, event?: Event): void {
+    if (
+      typeof document === "undefined" ||
+      !event?.currentTarget ||
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const source = event.currentTarget as HTMLElement;
+    const target =
+      document.getElementById("sale-cart-button") ??
+      document.getElementById("sale-cart-target");
+    if (!target) return;
+
+    const sourceRect = source.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const ghost = document.createElement("div");
+    ghost.textContent = item.name;
+    ghost.className =
+      "sale-flying-item fixed z-[100] max-w-40 truncate rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-900 shadow-lg";
+    ghost.style.left = `${sourceRect.left + sourceRect.width / 2 - 70}px`;
+    ghost.style.top = `${sourceRect.top + sourceRect.height / 2 - 18}px`;
+    document.body.appendChild(ghost);
+
+    const deltaX =
+      targetRect.left + targetRect.width / 2 -
+      (sourceRect.left + sourceRect.width / 2);
+    const deltaY =
+      targetRect.top + targetRect.height / 2 -
+      (sourceRect.top + sourceRect.height / 2);
+
+    void ghost.animate(
+      [
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        {
+          transform: `translate(${deltaX * 0.7}px, ${deltaY * 0.55 - 24}px) scale(0.88)`,
+          opacity: 0.95,
+          offset: 0.55,
+        },
+        {
+          transform: `translate(${deltaX}px, ${deltaY}px) scale(0.45)`,
+          opacity: 0,
+        },
+      ],
+      {
+        duration: 760,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+    ).finished.finally(() => ghost.remove());
+  }
+
+  private nowLocal(): string {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    return new Date(now.getTime() - offset * 60_000)
+      .toISOString()
+      .slice(0, 16);
   }
 
   setQuantity(itemId: string, quantity: number): void {
@@ -233,6 +298,10 @@ export default class SalePage implements OnInit {
     this.cart.update((lines) =>
       lines.filter((entry) => entry.item.id !== itemId),
     );
+  }
+
+  clearCart(): void {
+    this.cart.set([]);
   }
 
   lineTotal(line: CartLine): number {
@@ -281,6 +350,7 @@ export default class SalePage implements OnInit {
             roomNumber: this.roomNumber().trim() || undefined,
             customerName: this.customerName().trim() || undefined,
             note: this.note().trim() || undefined,
+            soldAt: this.soldAt() ? new Date(this.soldAt()).toISOString() : undefined,
             items: this.cart().map((line) => ({
               itemId: line.item.id,
               quantity: line.quantity,
@@ -296,6 +366,7 @@ export default class SalePage implements OnInit {
       this.roomNumber.set("");
       this.customerName.set("");
       this.note.set("");
+      this.soldAt.set(this.nowLocal());
       await this.loadItems();
     } catch (error: any) {
       this.toast.error(
