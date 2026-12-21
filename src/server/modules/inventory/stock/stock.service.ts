@@ -331,6 +331,14 @@ export class StockService {
       throw new Error("ADJUSTMENT_REASON_INVALID");
     }
     return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "StockLot"
+        WHERE "itemId" = ${input.itemId}
+        ORDER BY "id"
+        FOR UPDATE
+      `;
+
       const item = await tx.item.findUnique({
         where: { id: input.itemId },
         select: {
@@ -468,6 +476,14 @@ export class StockService {
     if (!borrower) throw new Error("BORROWER_REQUIRED");
 
     return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "StockLot"
+        WHERE "itemId" = ${input.itemId}
+        ORDER BY "id"
+        FOR UPDATE
+      `;
+
       const item = await tx.item.findUnique({
         where: { id: input.itemId },
         include: {
